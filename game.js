@@ -153,6 +153,23 @@ function mostrarAvisos(lista) {
 // modos offline: "eu" = jogador humano contra a IA; no multiplayer local usa o nome
 const avisoLocal = (tipo, p, valor) => mostrarAvisos([{ tipo, nome: p.name, valor, eu: MODO === 'ia' && !p.ai }]);
 
+// 📜 ONLINE: escreve no histórico de TODOS o que aconteceu (mesma lista dos avisos)
+function logAvisos(lista) {
+  (lista || []).forEach(a => {
+    const n = esc(a.nome || '');
+    const m = {
+      preso:       `🚓 ${n} foi preso!`,
+      ferias:      `🏖️ ${n} tirou férias!`,
+      salario:     `💰 ${n} passou pelo Início e recebeu o salário (+${R(a.valor || 0)})`,
+      receita:     `🏛️ ${n} caiu na Receita Federal e pagou ${R(a.valor || 0)}`,
+      restituicao: `🤑 ${n} recebeu a Restituição (+${R(a.valor || 0)})`,
+      falencia:    `💥 ${n} faliu! Perdeu metade do saldo (−${R(a.valor || 0)})`
+      // 'faliu' o servidor já registra sozinho
+    }[a.tipo];
+    if (m) addLog(m);
+  });
+}
+
 // ===== FIM DE JOGO =====
 function tabelaResumo(resumo) {
   return '<div style="text-align:left; font-size:13px; max-height:45vh; overflow:auto;">' +
@@ -838,9 +855,10 @@ async function land(p){
 // CARTA 
 async function carta(p){
   const [txt,tipo,v]=CARTAS[Math.random()*CARTAS.length|0];
+  const tema = classificaCarta(tipo, v);   // 🟢/🔴 bônus ou ônus
   tocar('carta'); // 🔊
 
-  await ask('🎴 FORTUNA?',txt);
+  await ask(TEMA_CARTA[tema].titulo, txt, ['OK'], tema);
 
   // 📜 todos veem a carta no histórico
   addLog(`${TEMA_CARTA[tema].icone} ${p.name} tirou ${TEMA_CARTA[tema].rotulo}: ${txt}`);
@@ -1207,7 +1225,8 @@ socket.on('resultadoDados', async (d) => {
   $('#dados').textContent = `${'⚀⚁⚂⚃⚄⚅'[d.a-1]} ${'⚀⚁⚂⚃⚄⚅'[d.b-1]}`;
   addLog(`🎲 ${d.jogador} tirou ${d.a}+${d.b} = ${d.total}`);
   tocar('dados'); // 🔊
-  if (d.acaoMsg) addLog(`➡️ ${d.acaoMsg}`);
+  // aluguel não tem aviso; os outros eventos entram no histórico via logAvisos()
+  if (d.acaoMsg && d.acaoMsg.startsWith('Aluguel')) addLog(`🏠 ${esc(d.jogador)}: ${d.acaoMsg}`);
   if (d.acaoMsg && d.acaoMsg.startsWith('Aluguel')) setTimeout(() => tocar('aluguel'), d.total * 200); // 🔊 toca quando o peão chega
 
   const jogador = G.p.find(j => j.id === d.jogadorId) || G.p.find(j => j.name === d.jogador);
@@ -1219,6 +1238,7 @@ socket.on('resultadoDados', async (d) => {
       for (let i = 0; i < d.total; i++) { await sleep(200); jogador.pos = (jogador.pos + 1) % 40; tocar('passo'); ui(); }
       jogador.pos = d.posFinal; ui();
     }
+    logAvisos(d.avisos);           // 📜 histórico para todos
     await mostrarAvisos(d.avisos); // preso, férias, salário, falência (para todos)
   } finally {
     animando = false;
@@ -1292,6 +1312,7 @@ socket.on('cancelarTimer', () => {
 socket.on('avisos', async (lista) => {
   if (MODO !== 'online') return;
   while (animando) await sleep(100);
+    logAvisos(lista);              // 📜 histórico para todos
     await mostrarAvisos(lista);
   if (!jogoAcabou && lista.some(a => a.tipo === 'faliu' && a.jogadorId === socket.id)) perguntarSaida();
 });
@@ -1435,4 +1456,3 @@ socket.on('erro', m => { alert(m); location.reload(); });
   if (r === 0) { MODO = 'online'; NOME = ses.nome; salaAtual = ses.codigo; socket.emit('reconectar', { codigo: ses.codigo, pid: PID }); }
   else { socket.emit('sairSala', { codigo: ses.codigo, pid: PID }); limparSessao(); }
 })();
-
