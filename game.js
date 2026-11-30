@@ -19,6 +19,46 @@ const $ = s => document.querySelector(s);
 const R = n => 'R$ ' + n.toLocaleString('pt-BR');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// ===== TIMER LOCAL (MODO OFFLINE/IA) =====
+let timerOffline = null;
+
+function iniciarTimerOffline(tempo) {
+    const el = document.getElementById('timerTurno');
+    if (!el) return;
+    
+    // Cancela timer anterior
+    if (timerOffline) clearInterval(timerOffline);
+    
+    el.style.display = 'block';
+    el.style.color = '#f2c500';
+    el.style.fontSize = '22px';
+    el.style.fontWeight = 'bold';
+    
+    let segundos = Math.floor(tempo / 1000);
+    el.textContent = `⏰ ${segundos}s`;
+    
+    timerOffline = setInterval(() => {
+        segundos--;
+        if (segundos < 0) {
+            clearInterval(timerOffline);
+            el.style.display = 'none';
+            // 🚨 Tempo esgotado no offline: rola automaticamente
+            if (G.p[G.cur] && !G.p[G.cur].ai && !G.busy && !G.rolled) {
+                rolar();
+            }
+        } else {
+            el.textContent = `⏰ ${segundos}s`;
+        }
+    }, 1000);
+}
+
+function pararTimerOffline() {
+    const el = document.getElementById('timerTurno');
+    if (el) el.style.display = 'none';
+    if (timerOffline) clearInterval(timerOffline);
+}
+
+
 // ===== JANELA MODAL (estava faltando!) =====
 function ask(titulo, corpo, botoes = ['OK']) {
   return new Promise(res => {
@@ -331,7 +371,11 @@ function voltarInicio() {
 }
 
 function fecharModalOnline() { $('#modalOnline').hidden = true; $('#s1').hidden = false; MODO = 'ia'; }
-function mostrarOpcoes() { $('#telaOpcoesOnline').hidden = false; $('#telaEntrarSala').hidden = true; }
+function mostrarOpcoes() { 
+    $('#telaOpcoesOnline').hidden = false; 
+    $('#telaEntrarSala').hidden = true; 
+    socket.emit('pedirSalas'); // <-- ADICIONE ISSO AQUI
+}
 function mostrarEntrarSala() { $('#telaOpcoesOnline').hidden = true; $('#telaEntrarSala').hidden = false; $('#inputCodigoSala').value = ''; $('#inputCodigoSala').focus(); }
 function mostrarCriarSala() { $('#modalOnline').hidden = true; socket.emit('criarSala', { nome: NOME, pid: PID }); }
 function confirmarEntrarSala() { const c = $('#inputCodigoSala').value.trim().toUpperCase(); if(c.length<4) return alert('Código inválido'); $('#modalOnline').hidden = true; socket.emit('entrarSala', { codigo: c, nome: NOME, pid: PID }); }
@@ -509,14 +553,24 @@ function addLog(txt) {
 async function turno(){
   const p=G.p[G.cur]; G.rolled=false; G.busy=true; G.duplas=0;
   ui();
+
   if(p.ferias){ p.ferias--; addLog(`${p.name} está de férias.`); return fim(true); }
   if(p.jail){
     if(p.free>0 && (p.ai || (await ask('Você está preso','Usar Habeas Corpus?',['Usar','Não']))===0)){ p.free--; p.jail=0; addLog(`${p.name} saiu da prisão.`); }
     else if(p.jail===2){ p.jail=1; return fim(true); }
     else { pay(p,50000); p.jail=0; }
   }
-  G.busy=false; ui();
-  if(p.ai){ await sleep(800); await rolar(); await sleep(700); fim(); }
+   G.busy=false; ui();
+  
+  if(p.ai){ 
+      await sleep(800); 
+      await rolar(); 
+      await sleep(700); 
+      fim(); 
+  } else {
+      // 🟢 INICIA O TIMER LOCAL QUANDO É A VEZ DO HUMANO
+      iniciarTimerOffline(60000); // 60 segundos
+  }
 }
 
 async function rolar(){
@@ -525,6 +579,8 @@ async function rolar(){
     ui(); 
     socket.emit('rolarDados', salaAtual);
      return; }
+     // 🟢 PARA O TIMER QUANDO O JOGADOR ROLAR OS DADOS
+  pararTimerOffline();
   
   G.busy=true; G.rolled=true; ui();
   tocar('dados'); // 🔊
@@ -669,29 +725,57 @@ async function iniciarLeilao(posCasa, quemIniciou) {
 async function land(p){
   const i=p.pos, c=T[i], me=G.cur;
   
-  if(c.t==='p'||c.t==='c'){
+  if(c.t==='p' || c.t==='c'){
     const o=G.own[i];
     
     if(o<0){
       // Se não tem dinheiro para o valor base, nem entra no leilão
-      if(p.money < c.p){
-        addLog(`${p.name} não tem dinheiro para comprar ${c.n}.`);
-        return;
+      if(p.money < c.p){ 
+          addLog(`${p.name} não tem dinheiro para comprar ${c.n}.`); 
+          return; 
       }
       
-      const compra = p.ai ? p.money-c.p>300000 : (await ask(c.n,`Preço: ${R(c.p)}`,['Comprar','Não']))===0;
+      let comprou = null;
+
+      if(!p.ai) {
+          // 🟢 TIMER DE 30s PARA DECIDIR (Humano)
+          iniciarTimerOffline(30000); 
+          
+          const pergunta = ask(c.n, `Preço: ${R(c.p)}`, ['Comprar','Não']);
+          
+          const timeout = new Promise(res => {
+              const timerCompra = setTimeout(() => {
+                  pararTimerOffline();
+                  // Fecha o modal forçadamente se o tempo acabar
+                  document.getElementById('modal').hidden = true; 
+                  res(1); // 1 = "Não comprar"
+              }, 30000);
+              // Limpa o timeout se o jogador responder antes
+              pergunta.then(() => clearTimeout(timerCompra));
+          });
+
+          comprou = await Promise.race([pergunta, timeout]);
+          pararTimerOffline(); // Garante que o timer suma da tela
+      } else {
+          // IA decide sozinha (se sobrar mais de 300k, ela compra)
+          comprou = (p.money - c.p > 300000) ? 0 : 1;
+      }
       
-      if(compra){ 
-          p.money-=c.p; 
-          totalGasto[p.name]+=c.p; 
-          G.own[i]=me; 
+      if(comprou === 0){ 
+          // 🟢 O JOGADOR COMPROU
+          p.money -= c.p; 
+          totalGasto[p.name] += c.p; 
+          G.own[i] = me; 
           addLog(`${p.name} comprou ${c.n} por ${R(c.p)}`);
           tocar('compra'); // 🔊
+          ui();
       } else {
-          // Jogador recusou a compra. Inicia o leilão!
+          // 🟢 O JOGADOR RECUSOU (OU O TEMPO ACABOU) -> INICIA LEILÃO
           await iniciarLeilao(i, me);
       }
-    } else if(o!==me && !G.mort[i]){
+      
+    } else if(o !== me && !G.mort[i]){
+      // 🟢 ALUGUEL (você tinha apagado isso por engano)
       let v = c.t==='c' ? 80000*G.roll : aluguelProp(c, G.casas[i], G.hotel[i]);
       
       pay(p,v,o); 
@@ -832,6 +916,8 @@ function iaDecideVender(p, props, valorVenda){
 ///FIM DA RODADA
 async function fim(pular){
   if(MODO === 'online') { socket.emit('avancarVez', salaAtual); return; }
+
+  pararTimerOffline(); //para o timer
 
   G.busy=true; const p=G.p[G.cur];
 
@@ -1147,6 +1233,36 @@ socket.on('resultadoDados', async (d) => {
   }
 });
 
+socket.on('iniciarTimer', ({ tipo, tempo }) => {
+    const el = document.getElementById('timerTurno');
+    if (!el) return;
+    el.style.display = 'block';
+    el.style.color = '#f2c500';
+    el.style.fontSize = '22px';
+    el.style.fontWeight = 'bold';
+    let segundos = Math.floor(tempo / 1000);
+    
+    // Limpa qualquer timer anterior
+    if (window._timerInterval) clearInterval(window._timerInterval);
+
+    window._timerInterval = setInterval(() => {
+        el.textContent = `⏰ ${segundos}s`;
+        segundos--;
+        if (segundos < 0) {
+            clearInterval(window._timerInterval);
+            el.style.display = 'none';
+        }
+    }, 1000);
+});
+
+// Quando o jogador rolar ou decidir, esconde o timer (opcional, mas bom para limpar a tela)
+socket.on('cancelarTimer', () => {
+    const el = document.getElementById('timerTurno');
+    if (el) el.style.display = 'none';
+    if (window._timerInterval) clearInterval(window._timerInterval);
+});
+
+
 // avisos que vêm de cartas (preso, salário, falência) e eliminações
 socket.on('avisos', async (lista) => {
   if (MODO !== 'online') return;
@@ -1228,6 +1344,53 @@ socket.on('fimLeilao', () => {
     addLog(`🏁 Leilão encerrado.`);
 });
 
+socket.on('listaSalas', (lista) => {
+    const container = document.getElementById('listaSalasAtivas');
+    if (!container) return;
+    
+    if (lista.length === 0) {
+        container.innerHTML = '<p style="font-size:13px; color:#10244d;">Nenhuma sala pública no momento.</p>';
+        return;
+    }
+    
+    let html = '<p style="font-size:13px; color:#10244d; font-weight:bold; margin-bottom:5px;">Salas disponíveis:</p>';
+    lista.forEach(s => {
+        html += `<div style="display:flex; justify-content:space-between; align-items:center; background:#e0f2fe; padding:8px; border-radius:8px; margin-bottom:5px; border:1px solid #bae6fd;">
+            <span style="color:#10244d; font-weight:bold;">Sala ${s.codigo} (${s.jogadores}/8)</span>
+            <button onclick="entrarNaSalaLista('${s.codigo}')" style="padding:5px 10px; font-size:12px; background:#f2c500; color:#10244d; border:none; border-radius:5px; font-weight:bold; cursor:pointer;">Entrar</button>
+        </div>`;
+    });
+    container.innerHTML = html;
+});
+
+// Função chamada pelo botão "Entrar"
+function entrarNaSalaLista(codigo) {
+    const nome = prompt("Digite seu nome para entrar:");
+    if (!nome) return;
+    NOME = nome;
+    $('#modalOnline').hidden = true;
+    socket.emit('entrarSala', { codigo, nome: NOME, pid: PID });
+}
+
+socket.on('modoEspectador', () => {
+    alert('A sala está cheia. Você entrou como espectador!');
+    // Esconde os botões de jogo e só mostra o tabuleiro
+    $('#botoes').style.display = 'none';
+});
+
+socket.on('assumiuVaga', (idx) => {
+    alert('Você assumiu uma vaga na partida!');
+    $('#botoes').style.display = 'block';
+});
+
+function entrarNaSala(codigo) {
+    socket.emit('entrarSala', { codigo, nome: NOME, pid: PID });
+}
+
+
+socket.on('cancelarTimer', () => {
+    $('#timerTurno').style.display = 'none';
+});
 
 // ===== RECONEXÃO =====
 // bloqueou a tela / caiu a internet: volta sozinho, sem perguntar

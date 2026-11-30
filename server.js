@@ -2,6 +2,8 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
+const TIMEOUT_ROLAR = 60000; // rolar dados
+const TIMEOUT_DECIDIR = 30000; // decidir comprar
 
 let db = null;
 try {
@@ -86,6 +88,8 @@ function proxVez(sala, cod) {
             msg(cod, `🔓 ${j.name} pagou R$ 50.000 e saiu da prisão.`);
             return;
         }
+        // Quando ele finalmente escolhe o jogador que vai jogar (chega no return final):
+    io.to(sala.jogadores[sala.vezDe].id).emit('iniciarTimer', { tipo: 'rolar', tempo: TIMEOUT_ROLAR });
         return;
     }
 }
@@ -100,6 +104,58 @@ const patrimonioDe = (sala, idx) => sala.jogadores[idx].money +
 const resumoSala = sala => sala.jogadores.map((j, i) => ({
     name: j.name, cor: j.cor, patrimonio: patrimonioDe(sala, i), ganho: j.ganho || 0, gasto: j.gasto || 0, out: !!j.out
 }));
+
+function iniciarTimerTurno(sala, codigo) {
+    // Cancela timer anterior, se existir
+    if (sala.timerTurno) clearTimeout(sala.timerTurno);
+    
+    sala.timerTurno = setTimeout(() => {
+        const j = sala.jogadores[sala.vezDe];
+        if (!j || j.out || sala.estado !== 'jogando') return;
+        
+        msg(codigo, `⏰ Tempo esgotado! ${j.name} não rolou os dados a tempo.`);
+        
+        // Rola automaticamente
+        rolarDadosAutomatico(sala, codigo);
+    }, TIMEOUT_ROLAR);
+}
+
+
+
+function darVagaAoEspectador(sala, codigo, jogadorQueSaiu) {
+    if (!sala.espectadores || sala.espectadores.length === 0) return;
+
+    const esp = sala.espectadores.shift();
+    
+    // Se o jogador que saiu estava com dinheiro (>0), herda. 
+    // Se faliu (money = 0), entra com o saldo inicial padrão.
+    const dinheiroHerdado = jogadorQueSaiu && jogadorQueSaiu.money > 0 
+        ? jogadorQueSaiu.money 
+        : 2560000; 
+
+    const novoJogador = {
+        id: esp.id,
+        name: esp.name,
+        cor: jogadorQueSaiu ? jogadorQueSaiu.cor : corLivre(sala),
+        pos: jogadorQueSaiu ? jogadorQueSaiu.pos : 0,
+        money: dinheiroHerdado, 
+        jail: 0, free: 0, ferias: 0, out: false
+    };
+    comPid(novoJogador, esp.pid);
+    
+    // Se tinha um jogador que saiu, ele substitui no índice exato
+    if (jogadorQueSaiu) {
+        const idx = sala.jogadores.findIndex(x => x.id === jogadorQueSaiu.id);
+        if (idx !== -1) sala.jogadores[idx] = novoJogador;
+    } else {
+        sala.jogadores.push(novoJogador);
+    }
+
+    io.to(esp.id).emit('assumiuVaga', sala.jogadores.findIndex(x => x.id === esp.id));
+    msg(codigo, `🎮 ${esp.name} assumiu a vaga na partida!`);
+    io.to(codigo).emit('atualizarJogo', sala);
+}
+
 
 // quem ficou com saldo negativo perde tudo e sai da partida
 function varrerFalencias(sala, cod, avisos) {
@@ -123,12 +179,30 @@ function varrerFalencias(sala, cod, avisos) {
 
         // Se mesmo assim continuar negativo, aí sim faliu
         if (j.money < 0) {
-            j.out = true; j.money = 0;
+            // 🟢 SALVA OS DADOS DO JOGADOR ANTES DE ALTERAR
+            const jogadorQueFaliu = { ...j };
+            
+            j.out = true; 
+            j.money = 0;
             liberarBens(sala, i);
             avisos.push({ tipo: 'faliu', jogadorId: j.id, nome: j.name });
             msg(cod, `${j.name} faliu e saiu da partida.`);
+
+            // 🟢 CHAMADA AQUI: O espectador assume a vaga
+            darVagaAoEspectador(sala, cod, jogadorQueFaliu);
         }
     });
+}
+
+function rolarDadosAutomatico(sala, codigo) {
+    const j = sala.jogadores[sala.vezDe];
+    const a = 1 + Math.floor(Math.random() * 6);
+    const b = 1 + Math.floor(Math.random() * 6);
+    const total = a + b;
+    
+    // Simula o mesmo código de rolarDados... (pode chamar a função original)
+    // Aqui, como simplificação, envie um evento ao invés de repetir tudo
+    io.to(j.id).emit('rolarAuto', { a, b, total });
 }
 
 // se sobrou só um jogador, ele ganha
@@ -156,15 +230,29 @@ socket.on('criarSala', (dados) => {
     io.to(cod).emit('atualizarJogo', salas[cod]);
 });
 
-     socket.on('entrarSala', ({ codigo, nome, pid }) => {
+socket.on('entrarSala', ({ codigo, nome, pid }) => {
     const sala = salas[codigo];
     if (!sala) return socket.emit('erro', 'Sala não encontrada');
-    if (sala.estado !== 'esperando') return socket.emit('erro', 'A partida já começou');
-    if (sala.jogadores.length >= CORES_SALA.length) return socket.emit('erro', 'Sala cheia (máximo 8 jogadores)');
-    sala.jogadores.push(comPid({ id: socket.id, name: nome, cor: corLivre(sala), pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false }, pid));
-    socket.join(codigo);
-    socket.emit('entrouSala', codigo);
-    io.to(codigo).emit('atualizarJogo', sala);
+    
+    const numJogadores = sala.jogadores.length;
+    const limite = 8;
+    
+    if (numJogadores < limite) {
+        // Entra como jogador normal
+        if (sala.estado !== 'esperando') return socket.emit('erro', 'A partida já começou');
+        sala.jogadores.push(comPid({ id: socket.id, name: nome, cor: corLivre(sala), pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false }, pid));
+        socket.join(codigo);
+        socket.emit('entrouSala', codigo);
+        io.to(codigo).emit('atualizarJogo', sala);
+    } else {
+        // Entra como espectador
+        if (!sala.espectadores) sala.espectadores = [];
+        sala.espectadores.push({ id: socket.id, name: nome, pid: pid });
+        socket.join(codigo);
+        socket.emit('entrouSala', codigo);
+        socket.emit('modoEspectador'); // Avisa o cliente para mudar a tela
+        io.to(codigo).emit('msg', `${nome} entrou como espectador.`);
+    }
 });
 
     socket.on('mudarCor', ({ codigo, novaCor }) => {
@@ -187,6 +275,10 @@ socket.on('criarSala', (dados) => {
         if (!sala || sala.estado !== 'jogando') return;
         const j = sala.jogadores[sala.vezDe];
         if (j.id !== socket.id) return; // só o jogador da vez pode rolar
+
+        // Cancela o timer se o jogador rolou manualmente
+         if (sala.timerTurno) { clearTimeout(sala.timerTurno); sala.timerTurno = null; }
+
         const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6), total = a + b;
         const posIni = j.pos;
         j.pos = (posIni + total) % 40;
@@ -204,7 +296,39 @@ socket.on('criarSala', (dados) => {
         if (casa.t === 'p' || casa.t === 'c') {
             const dono = sala.donos[j.pos];
             if (dono === -1) {
-                acao = 'comprar';
+            acao = 'comprar';
+
+                // 🟢 INICIA O TIMER DE DECISÃO AQUI
+                io.to(j.id).emit('iniciarTimer', { tipo: 'comprar', tempo: TIMEOUT_DECIDIR });
+
+                sala.timerDecisao = setTimeout(() => {
+                    const jAtual = sala.jogadores[sala.vezDe];
+                    if (!jAtual || jAtual.out) return;
+                    msg(codigo, `⏰ Tempo esgotado! ${jAtual.name} não decidiu. Compra recusada automaticamente.`);
+                    // Chama a lógica de recusa DIRETO no servidor (simulando o que o evento recusarCompra faria)
+                    // Em vez de duplicar código, criamos uma função que faz isso.
+                    // O mais simples é forçar a ação igual ao evento 'recusarCompra':
+                    const jIndex = sala.vezDe;
+                    const j2 = sala.jogadores[jIndex];
+                    msg(codigo, `🚫 ${j2.name} recusou ${T[j2.pos].n}. Iniciando leilão!`);
+                    sala.leilao = {
+                        posCasa: j2.pos,
+                        maiorLance: 0,
+                        vencedorIdx: -1,
+                        lancesEnviados: [],
+                        ativo: true
+                    };
+                    sala.jogadores.forEach(jog => {
+                        if (!jog.out && jog.money > 0 && !jog.offline) {
+                            io.to(jog.id).emit('leilaoIniciado', {
+                                posCasa: j2.pos,
+                                nomeCasa: T[j2.pos].n,
+                                precoBase: T[j2.pos].p,
+                                jogadorRecusou: j2.name
+                            });
+                        }
+                    });
+                }, TIMEOUT_DECIDIR);
             } else if (dono !== sala.vezDe && !sala.mort[j.pos]) {
                 let aluguelBase = casa.t === 'c' ? 80000 * total : aluguelProp(casa, sala.casas[j.pos], sala.hotel[j.pos]);
                 perder(j, aluguelBase);
@@ -251,6 +375,11 @@ socket.on('criarSala', (dados) => {
 
     socket.on('comprarPropriedade', (codigo) => {
         const sala = salas[codigo]; if (!sala) return;
+        if (sala.timerDecisao){
+            clearTimeout(sala.timerDecisao); 
+            sala.timerDecisao = null;
+        }
+
         const j = sala.jogadores[sala.vezDe];
         if (j.id !== socket.id) return; // só o jogador da vez pode comprar
         const casa = T[j.pos];
@@ -326,6 +455,7 @@ socket.on('enviarLance', ({ codigo, valor }) => {
 
     // Verifica se todos os jogadores ativos já deram o lance
     const ativos = sala.jogadores.filter(x => !x.out && x.money > 0 && !x.offline);
+    
     if (sala.leilao.lancesEnviados.length >= ativos.length) {
         sala.leilao.ativo = false;
         
@@ -340,14 +470,15 @@ socket.on('enviarLance', ({ codigo, valor }) => {
 
         sala.leilao = null;
         
-        // 🔑 AQUI está o pulo do gato: só agora a vez passa!
+        // 🟢 Passa a vez. O proxVez já lida com jogadores que saíram ou estão presos.
         proxVez(sala, codigo);
+        
         io.to(codigo).emit('atualizarJogo', sala);
         io.to(codigo).emit('fimLeilao');
     }
 });
 
-    socket.on('acaoCarta', ({ codigo, tipo, v }) => {
+socket.on('acaoCarta', ({ codigo, tipo, v }) => {
         const sala = salas[codigo]; if (!sala) return;
         v = Number(v) || 0;
         const j = sala.jogadores[sala.vezDe];
@@ -491,25 +622,46 @@ socket.on('enviarLance', ({ codigo, valor }) => {
         io.to(codigo).emit('atualizarJogo', sala);
     });
 
-    socket.on('sairSala', ({ codigo, pid } = {}) => {
-        const sala = salas[codigo]; if (!sala) return;
-        const idx = sala.jogadores.findIndex(j => j.pid === pid);
-        if (idx === -1) return;
-        if (sala.estado === 'esperando') {
-            sala.jogadores.splice(idx, 1);
-            if (sala.jogadores.length === 0) delete salas[codigo]; else io.to(codigo).emit('atualizarJogo', sala);
-            return;
-        }
-        if (sala.estado !== 'jogando') return;
-        const j = sala.jogadores[idx];
-        if (j.out) return;
-        j.out = true; j.offline = true; j.offlineDesde = Date.now();
-        liberarBens(sala, idx);
-        msg(codigo, `${j.name} saiu da partida.`);
-        if (sala.vezDe === idx) proxVez(sala,codigo);
-        io.to(codigo).emit('atualizarJogo', sala);
-        checarVitoria(codigo);
-    });
+   socket.on('sairSala', ({ codigo, pid } = {}) => {
+    const sala = salas[codigo]; if (!sala) return;
+    const idx = sala.jogadores.findIndex(j => j.pid === pid);
+    if (idx === -1) return;
+    if (sala.estado === 'esperando') {
+        sala.jogadores.splice(idx, 1);
+        if (sala.jogadores.length === 0) delete salas[codigo]; else io.to(codigo).emit('atualizarJogo', sala);
+        return;
+    }
+    if (sala.estado !== 'jogando') return;
+    const j = sala.jogadores[idx];
+    if (j.out) return;
+    
+    // Guardamos a referência do jogador que saiu antes de alterar
+    const jogadorQueSaiu = { ...j }; 
+
+    j.out = true; j.offline = true; j.offlineDesde = Date.now();
+    liberarBens(sala, idx);
+    msg(codigo, `${j.name} saiu da partida.`);
+    
+    // 🟢 CHAMADA AQUI: Tenta dar a vaga para quem está na fila
+    darVagaAoEspectador(sala, codigo, jogadorQueSaiu);
+
+    if (sala.vezDe === idx) proxVez(sala, codigo);
+    io.to(codigo).emit('atualizarJogo', sala);
+    checarVitoria(codigo);
+});
+    
+    socket.on('pedirSalas', () => {
+    const lista = Object.keys(salas).map(cod => ({
+        codigo: cod,
+        jogadores: salas[cod].jogadores.length,
+        max: 8,
+        estado: salas[cod].estado // 'esperando' ou 'jogando'
+    })).filter(s => s.estado === 'esperando' || s.jogadores < 8);
+    socket.emit('listaSalas', lista);
+});
+
+
+
 
     socket.on('disconnect', () => {
         for (const cod in salas) {
@@ -536,6 +688,10 @@ setInterval(() => {
     for (const cod in salas) {
         const sala = salas[cod];
         if (sala.estado !== 'jogando') continue;
+
+        // 🟢 NOVO: NÃO pula a vez se houver um leilão ativo
+        if (sala.leilao && sala.leilao.ativo) continue;
+
         if (sala.jogadores.every(j => j.out || (j.offline && agora - j.offlineDesde > 600000))) { delete salas[cod]; continue; }
         const j = sala.jogadores[sala.vezDe];
         if (j && (j.out || (j.offline && agora - j.offlineDesde > 20000))) {
