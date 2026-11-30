@@ -144,27 +144,28 @@ function checarVitoria(cod) {
 }
 
 io.on('connection', (socket) => {
-    socket.on('criarSala', (dados) => {
-        const cod = Math.random().toString(36).substring(2, 6).toUpperCase();
-        salas[cod] = {
-            jogadores: [comPid({ id: socket.id, name: dados.nome, cor: CORES_SALA[0], pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false, casas: 0, hotel: false }, dados.pid)],
-            donos: Array(40).fill(-1), casas: Array(40).fill(0), hotel: Array(40).fill(false), mort: Array(40).fill(false), vezDe: 0, estado: 'esperando'
-        };
-        socket.join(cod);
-        socket.emit('salaCriada', cod);
-        io.to(cod).emit('atualizarJogo', salas[cod]);
-    });
+socket.on('criarSala', (dados) => {
+    const cod = Math.random().toString(36).substring(2, 6).toUpperCase();
+    salas[cod] = {
+        jogadores: [comPid({ id: socket.id, name: dados.nome, cor: CORES_SALA[0], pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false, casas: 0, hotel: false }, dados.pid)],
+        donos: Array(40).fill(-1), casas: Array(40).fill(0), hotel: Array(40).fill(false), mort: Array(40).fill(false), vezDe: 0, estado: 'esperando',
+        leilao: null // <-- ADICIONE ISSO AQUI
+    };
+    socket.join(cod);
+    socket.emit('salaCriada', cod);
+    io.to(cod).emit('atualizarJogo', salas[cod]);
+});
 
-      socket.on('entrarSala', ({ codigo, nome, pid }) => {
-        const sala = salas[codigo];
-        if (!sala) return socket.emit('erro', 'Sala não encontrada');
-        if (sala.estado !== 'esperando') return socket.emit('erro', 'A partida já começou');
-        if (sala.jogadores.length >= CORES_SALA.length) return socket.emit('erro', 'Sala cheia (máximo 8 jogadores)');
-        sala.jogadores.push(comPid({ id: socket.id, name: nome, cor: corLivre(sala), pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false }, pid));
-        socket.join(codigo);
-        socket.emit('entrouSala', codigo);
-        io.to(codigo).emit('atualizarJogo', sala);
-    });
+     socket.on('entrarSala', ({ codigo, nome, pid }) => {
+    const sala = salas[codigo];
+    if (!sala) return socket.emit('erro', 'Sala não encontrada');
+    if (sala.estado !== 'esperando') return socket.emit('erro', 'A partida já começou');
+    if (sala.jogadores.length >= CORES_SALA.length) return socket.emit('erro', 'Sala cheia (máximo 8 jogadores)');
+    sala.jogadores.push(comPid({ id: socket.id, name: nome, cor: corLivre(sala), pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false }, pid));
+    socket.join(codigo);
+    socket.emit('entrouSala', codigo);
+    io.to(codigo).emit('atualizarJogo', sala);
+});
 
     socket.on('mudarCor', ({ codigo, novaCor }) => {
         const sala = salas[codigo];
@@ -265,14 +266,86 @@ io.on('connection', (socket) => {
         io.to(codigo).emit('atualizarJogo', sala);
     });
 
-    socket.on('recusarCompra', (codigo) => {
-        const sala = salas[codigo]; if (!sala) return;
-        const j = sala.jogadores[sala.vezDe];
-        if (j.id !== socket.id) return;
-        msg(codigo, `🚫 ${j.name} não comprou ${T[j.pos].n}.`);
+socket.on('recusarCompra', (codigo) => {
+    const sala = salas[codigo]; if (!sala) return;
+    const j = sala.jogadores[sala.vezDe];
+    if (j.id !== socket.id) return;
+    
+    msg(codigo, `🚫 ${j.name} recusou ${T[j.pos].n}. Iniciando leilão!`);
+    
+    // Cria o estado do leilão
+    sala.leilao = {
+        posCasa: j.pos,
+        maiorLance: 0,
+        vencedorIdx: -1,
+        lancesEnviados: [], // IDs dos jogadores que já deram lance
+        ativo: true
+    };
+
+    // Avisa apenas os jogadores que estão ONLINE e ATIVOS
+    sala.jogadores.forEach(jog => {
+        if (!jog.out && jog.money > 0 && !jog.offline) {
+            io.to(jog.id).emit('leilaoIniciado', {
+                posCasa: j.pos,
+                nomeCasa: T[j.pos].n,
+                precoBase: T[j.pos].p,
+                jogadorRecusou: j.name
+            });
+        }
+    });
+});
+
+socket.on('enviarLance', ({ codigo, valor }) => {
+    const sala = salas[codigo]; if (!sala || !sala.leilao || !sala.leilao.ativo) return;
+    
+    const jIndex = sala.jogadores.findIndex(x => x.id === socket.id);
+    const j = sala.jogadores[jIndex];
+    
+    // Regras do lance
+    if (j.out || j.money <= 0) return;
+    if (valor > j.money) return socket.emit('erro', 'Você não tem esse dinheiro!');
+    if (valor > 0 && valor <= sala.leilao.maiorLance) return socket.emit('erro', 'Seu lance precisa ser maior que o atual.');
+
+    // Registra o lance
+    if (valor > sala.leilao.maiorLance) {
+        sala.leilao.maiorLance = valor;
+        sala.leilao.vencedorIdx = jIndex;
+        msg(codigo, `🔨 ${j.name} deu um lance de R$ ${valor.toLocaleString('pt-BR')}.`);
+    } else {
+        msg(codigo, `🚫 ${j.name} desistiu.`);
+    }
+
+    sala.leilao.lancesEnviados.push(socket.id);
+
+    // Envia atualização para todos sobre o maior lance
+    io.to(codigo).emit('atualizarLeilao', {
+        maiorLance: sala.leilao.maiorLance,
+        vencedorNome: sala.leilao.vencedorIdx >= 0 ? sala.jogadores[sala.leilao.vencedorIdx].name : 'Ninguém',
+        posCasa: sala.leilao.posCasa
+    });
+
+    // Verifica se todos os jogadores ativos já deram o lance
+    const ativos = sala.jogadores.filter(x => !x.out && x.money > 0 && !x.offline);
+    if (sala.leilao.lancesEnviados.length >= ativos.length) {
+        sala.leilao.ativo = false;
+        
+        if (sala.leilao.vencedorIdx !== -1 && sala.leilao.maiorLance > 0) {
+            const vencedor = sala.jogadores[sala.leilao.vencedorIdx];
+            perder(vencedor, sala.leilao.maiorLance);
+            sala.donos[sala.leilao.posCasa] = sala.leilao.vencedorIdx;
+            msg(codigo, `🏆 ${vencedor.name} ganhou o leilão de ${T[sala.leilao.posCasa].n} por R$ ${sala.leilao.maiorLance.toLocaleString('pt-BR')}!`);
+        } else {
+            msg(codigo, `🔨 O leilão de ${T[sala.leilao.posCasa].n} terminou sem lances.`);
+        }
+
+        sala.leilao = null;
+        
+        // 🔑 AQUI está o pulo do gato: só agora a vez passa!
         proxVez(sala, codigo);
         io.to(codigo).emit('atualizarJogo', sala);
-    });
+        io.to(codigo).emit('fimLeilao');
+    }
+});
 
     socket.on('acaoCarta', ({ codigo, tipo, v }) => {
         const sala = salas[codigo]; if (!sala) return;

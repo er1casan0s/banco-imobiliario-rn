@@ -1,3 +1,5 @@
+const { add } = require("firebase/firestore/pipelines");
+
 window.tocar = window.tocar || function () {};
 
 const socket = io();
@@ -539,34 +541,198 @@ async function rolar(){
   await land(p); G.busy=false; ui();
 }
 
+// IA calcula o limite máximo que ela topa dar de lance
+function iaCalculaLimiteLeilao(p, posCasa) {
+  const casa = T[posCasa];
+  const cor = casa.g;
+  
+  // Quanto dinheiro a IA tem disponível? (Deixando R$ 150k de reserva para não falir)
+  const caixaDisponivel = p.money - 150000;
+  if (caixaDisponivel <= 0) return 0; // Não tem dinheiro, desiste
+
+  // Valor base da casa (Preço de tabela)
+  let valorBase = casa.p;
+  
+  // Se a casa for do tipo "empresa" (C), o valor estratégico é menor
+  if (casa.t === 'c') {
+      valorBase = valorBase * 0.7; 
+  } else {
+      // Se for propriedade (P), vê se ela já tem as outras do grupo
+      const casasDoGrupo = T.filter(c => c.g === cor);
+      const qtdQueElaTem = casasDoGrupo.filter(c => G.own[T.indexOf(c)] === G.cur).length;
+      
+      if (qtdQueElaTem === casasDoGrupo.length - 1) {
+          // FALTA SÓ ESSA! Ela pode completar o grupo e construir. Vale MUITO a pena.
+          valorBase = valorBase * 1.5; 
+      } else if (qtdQueElaTem > 0) {
+          // Já tem algumas, vale um pouco mais que o normal
+          valorBase = valorBase * 1.2;
+      }
+  }
+
+  // O limite real é o menor entre: o que ela pode pagar e o valor estratégico
+  return Math.min(caixaDisponivel, Math.floor(valorBase));
+}
+
+
+// ===== SISTEMA DE LEILÃO (OFFLINE/IA) =====
+async function iniciarLeilao(posCasa, quemIniciou) {
+  const casa = T[posCasa];
+  const participantes = G.p.filter(x => !x.out && x.money > 0);
+  
+  if (participantes.length === 0) {
+      addLog(`Ninguém tem dinheiro para leiloar ${casa.n}.`);
+      return;
+  }
+
+  let maiorLance = 0;
+  let vencedorIdx = -1;
+
+  await ask('🔨 Leilão Iniciado!', `A propriedade <b>${casa.n}</b> (Preço: ${R(casa.p)}) foi para leilão porque ${G.p[quemIniciou].name} recusou a compra!`);
+
+  // Todos os jogadores ativos podem dar lance
+  for (let i = 0; i < G.p.length; i++) {
+    const p = G.p[i];
+    if (p.out || p.money <= 0) continue;
+
+    let lance = 0;
+    
+    if (p.ai) {
+      // Cérebro da IA
+      const limiteIA = iaCalculaLimiteLeilao(p, posCasa);
+      
+      // A IA dá um lance agressivo, mas nunca acima do limite dela
+      if (limiteIA > maiorLance) {
+        lance = Math.floor(maiorLance + 20000); // Aumenta de 20 em 20 mil
+        if (lance > limiteIA) lance = limiteIA;
+        
+        // Se o lance ficou menor ou igual ao atual, ela desiste
+        if (lance <= maiorLance) lance = 0;
+      }
+      
+      // Simula a IA pensando
+      await sleep(600);
+      
+    } else {
+      // Humano: mostra a tela de leilão
+      const valorMinimo = maiorLance + 10000;
+      const resp = await ask(
+        `🔨 Leilão: ${casa.n}`,
+        `<p>Preço base: <b>${R(casa.p)}</b></p>
+         <p>Maior lance até agora: <b>${maiorLance > 0 ? R(maiorLance) : 'Nenhum'}</b></p>
+         <p>Seu saldo: <b>${R(p.money)}</b></p>
+         <p>Digite seu lance (mínimo ${R(valorMinimo)}) ou 0 para desistir:</p>
+         <input id="valorLance" type="number" value="${valorMinimo}" min="0" step="10000" style="width:100%; padding:8px; border-radius:5px; border:1px solid #ccc; font-size:16px;">
+        `,
+        ['Dar Lance', 'Desistir']
+      );
+
+      if (resp === 0) {
+        const inputVal = document.getElementById('valorLance');
+        lance = inputVal ? parseInt(inputVal.value) || 0 : 0;
+      } else {
+        lance = 0; // desistiu
+      }
+
+      if (lance > p.money) {
+          await ask('Erro', 'Você não tem esse dinheiro!');
+          lance = 0;
+      }
+      if (lance > 0 && lance <= maiorLance) {
+          await ask('Erro', `Seu lance precisa ser maior que ${R(maiorLance)}.`);
+          lance = 0;
+      }
+    }
+
+    if (lance > maiorLance) {
+      maiorLance = lance;
+      vencedorIdx = i;
+      addLog(`🔨 ${p.name} deu um lance de ${R(lance)} por ${casa.n}.`);
+    }
+  }
+
+  // Finaliza o leilão
+  if (vencedorIdx !== -1 && maiorLance > 0) {
+    const vencedor = G.p[vencedorIdx];
+    vencedor.money -= maiorLance;
+    totalGasto[vencedor.name] += maiorLance;
+    G.own[posCasa] = vencedorIdx;
+    
+    addLog(`🏆 ${vencedor.name} ganhou o leilão de ${casa.n} por ${R(maiorLance)}!`);
+    await ask('🏆 Leilão Encerrado', `Parabéns, <b>${vencedor.name}</b>! Você comprou <b>${casa.n}</b> no leilão por <b>${R(maiorLance)}</b>.`);
+  } else {
+    addLog(`🔨 O leilão de ${casa.n} terminou sem lances. A casa continua com o banco.`);
+    await ask('Leilão encerrado', `Ninguém deu lance para <b>${casa.n}</b>. A propriedade volta para o banco.`, ['OK']);
+  }
+}
+
 async function land(p){
   const i=p.pos, c=T[i], me=G.cur;
+  
   if(c.t==='p'||c.t==='c'){
     const o=G.own[i];
+    
     if(o<0){
-      if(p.money<c.p) return;
+      // Se não tem dinheiro para o valor base, nem entra no leilão
+      if(p.money < c.p){
+        addLog(`${p.name} não tem dinheiro para comprar ${c.n}.`);
+        return;
+      }
+      
       const compra = p.ai ? p.money-c.p>300000 : (await ask(c.n,`Preço: ${R(c.p)}`,['Comprar','Não']))===0;
+      
       if(compra){ 
-          p.money-=c.p; totalGasto[p.name]+=c.p; G.own[i]=me; 
-          addLog(`${p.name} comprou ${c.n} por ${R(c.p)}`); tocar('compra'); // 🔊
-
+          p.money-=c.p; 
+          totalGasto[p.name]+=c.p; 
+          G.own[i]=me; 
+          addLog(`${p.name} comprou ${c.n} por ${R(c.p)}`);
+          tocar('compra'); // 🔊
+      } else {
+          // Jogador recusou a compra. Inicia o leilão!
+          await iniciarLeilao(i, me);
       }
     } else if(o!==me && !G.mort[i]){
       let v = c.t==='c' ? 80000*G.roll : aluguelProp(c, G.casas[i], G.hotel[i]);
       
-      pay(p,v,o); tocar('aluguel'); // 🔊
+      pay(p,v,o); 
+      tocar('aluguel'); // 🔊
 
-      totalGasto[p.name]+=v; totalGanho[G.p[o].name]+=v;
+      totalGasto[p.name]+=v; 
+      totalGanho[G.p[o].name]+=v;
       addLog(`${p.name} pagou ${R(v)} de aluguel a ${G.p[o].name} (${c.n})`);
       if(!p.ai) await ask('Aluguel',`Você pagou ${R(v)} a ${G.p[o].name}.`);
     }
-  } else if(c.t==='rf'){ pay(p,200000); totalGasto[p.name]+=200000; addLog(`${p.name} pagou R$ 200k à Receita.`); ui(); await avisoLocal('receita', p, 200000);
-  } else if(c.t==='re'){ p.money+=150000; totalGanho[p.name]+=150000; addLog(`${p.name} recebeu R$ 150k de Restituição.`); ui(); await avisoLocal('restituicao', p, 150000);
-  } else if(c.t==='ca'){ 
-      p.pos=10; p.jail=2; addLog(`${p.name} foi preso!`);
-      ui(); await avisoLocal('preso', p);
-  } else if(c.t==='s'){ await carta(p); }
-  else if(c.t==='fe'){ p.ferias = 2; addLog(`${p.name} tirou férias!`); ui(); await avisoLocal('ferias', p); }
+  } 
+  else if(c.t==='rf'){ 
+      pay(p,200000); 
+      totalGasto[p.name]+=200000; 
+      addLog(`${p.name} pagou R$ 200k à Receita.`); 
+      ui(); 
+      await avisoLocal('receita', p, 200000);
+  } 
+  else if(c.t==='re'){ 
+      p.money+=150000; 
+      totalGanho[p.name]+=150000; 
+      addLog(`${p.name} recebeu R$ 150k de Restituição.`); 
+      ui(); 
+      await avisoLocal('restituicao', p, 150000);
+  } 
+  else if(c.t==='ca'){ 
+      p.pos=10; 
+      p.jail=2; 
+      addLog(`${p.name} foi preso!`);
+      ui(); 
+      await avisoLocal('preso', p);
+  } 
+  else if(c.t==='s'){ 
+      await carta(p); 
+  }
+  else if(c.t==='fe'){ 
+      p.ferias = 2; 
+      addLog(`${p.name} tirou férias!`); 
+      ui(); 
+      await avisoLocal('ferias', p); 
+  }
 }
 
 // CARTA 
@@ -1017,6 +1183,51 @@ socket.on('receberProposta', async p => {
     ['Aceitar', 'Recusar']);
   socket.emit('responderNegociacao', { codigo: p.codigo, aceitou: r === 0, deId: p.deId, dar: p.dar, receber: p.receber, dinheiro: p.dinheiro });
 });
+
+// Ouve quando o leilão começa
+socket.on('leilaoIniciado', ({ posCasa, nomeCasa, precoBase, jogadorRecusou }) => {
+    if (MODO !== 'online') return;
+    
+    addLog(`🔨 ${jogadorRecusou} recusou ${nomeCasa}. Leilão iniciado!`);
+    
+    // Se for a vez de alguém que está online, abre a janela de leilão
+    const p = G.p.find(x => x.id === socket.id);
+    if (!p || p.out || p.money <= 0) return;
+
+    setTimeout(async () => {
+        const minLance = 10000; // Pode vir do servidor
+        const resp = await ask(
+            `🔨 Leilão: ${nomeCasa}`,
+            `<p>Preço base: <b>${R(precoBase)}</b></p>
+             <p>Seu saldo: <b>${R(p.money)}</b></p>
+             <p>Digite seu lance (ou 0 para desistir):</p>
+             <input id="valorLanceOnline" type="number" value="${minLance}" min="0" step="10000" style="width:100%; padding:8px; border-radius:5px; border:1px solid #ccc; font-size:16px;">`,
+            ['Dar Lance', 'Desistir']
+        );
+
+        let lance = 0;
+        if (resp === 0) {
+            const input = document.getElementById('valorLanceOnline');
+            lance = input ? parseInt(input.value) || 0 : 0;
+        }
+        
+        socket.emit('enviarLance', { codigo: salaAtual, valor: lance });
+    }, 1000); // Pequeno delay para o modal anterior fechar
+});
+
+// Ouve as atualizações do maior lance
+socket.on('atualizarLeilao', ({ maiorLance, vencedorNome }) => {
+    if (MODO !== 'online') return;
+    addLog(`🔨 Maior lance atual: R$ ${maiorLance.toLocaleString('pt-BR')} por ${vencedorNome}.`);
+});
+
+// Ouve o fim do leilão
+socket.on('fimLeilao', () => {
+    if (MODO !== 'online') return;
+    // Apenas um aviso extra, a UI já atualiza com atualizarJogo
+    addLog(`🏁 Leilão encerrado.`);
+});
+
 
 // ===== RECONEXÃO =====
 // bloqueou a tela / caiu a internet: volta sozinho, sem perguntar
