@@ -424,8 +424,8 @@ function montaTabuleiro(){
   $('#board').innerHTML = ''; 
   const centro = document.createElement('div'); centro.className = 'centro';
    centro.innerHTML = `
-    <div class="logo">
-      <img src="/logo-birn.png" alt="Banco Imobiliário do RN" style="max-width: 80%; height: auto; filter: drop-shadow(0 0 10px #00e5ff);">
+   <div class="logo">
+      <img src="/logo-birn.png" alt="Banco Imobiliário do RN">
     </div>
     <div id="dados" aria-live="polite">🎲 🎲</div>
     <div id="botoes">
