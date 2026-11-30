@@ -135,7 +135,12 @@ async function fimDeJogo(nome, eu, resumo) {
 
 const COR = {rosa:'#d6409f',roxo:'#7b3fa0',laranja:'#f28c1e',amarelo:'#f2c500',vermelho:'#d62d2d',vclaro:'#7ccc5a',vescuro:'#2e8b3d',azul:'#3ba0d8',preto:'#222'};
 // ♿ Paleta Okabe-Ito (segura para daltonismo). Os peões também têm número, então a cor nunca é a única pista.
-const CORES = [['Laranja','#E69F00'],['Azul-claro','#56B4E9'],['Verde','#009E73'],['Amarelo','#F0E442'],['Azul','#0072B2'],['Vermelhão','#D55E00'],['Rosa','#CC79A7'],['Branco','#F5F5F5']];
+const CORES = [['Laranja','#E69F00'],['Preta','#212121'],['Verde','#009E73'],['Amarelo','#F0E442'],['Azul','#0072B2'],['Vermelho','#D55E00'],['Rosa','#CC79A7'],['Branco','#F5F5F5']];
+
+// cores do modo online (uma por jogador, sem repetir)
+const CORES_ONLINE = [['Preta','#212121'],['Rosa','#ec407a'],['Vermelha','#e53935'],['Amarela','#fdd835'],
+                      ['Azul','#1e88e5'],['Roxa','#8e24aa'],['Verde','#43a047'],['Laranja','#fb8c00']];
+
 // ♿ Número de cada grupo de cor (aparece dentro da faixa colorida da casa)
 const GRUPO_NUM = {rosa:'1',roxo:'2',laranja:'3',amarelo:'4',vermelho:'5',vclaro:'6',vescuro:'7',azul:'8',preto:'9'};
 // ♿ Tempo extra para ler avisos (1x, 2x, 3x) — vem do painel de acessibilidade
@@ -326,8 +331,8 @@ function voltarInicio() {
 function fecharModalOnline() { $('#modalOnline').hidden = true; $('#s1').hidden = false; MODO = 'ia'; }
 function mostrarOpcoes() { $('#telaOpcoesOnline').hidden = false; $('#telaEntrarSala').hidden = true; }
 function mostrarEntrarSala() { $('#telaOpcoesOnline').hidden = true; $('#telaEntrarSala').hidden = false; $('#inputCodigoSala').value = ''; $('#inputCodigoSala').focus(); }
-function mostrarCriarSala() { $('#modalOnline').hidden = true; socket.emit('criarSala', { nome: NOME, cor: $('#corOnline').value, pid: PID }); }
-function confirmarEntrarSala() { const c = $('#inputCodigoSala').value.trim().toUpperCase(); if(c.length<4) return alert('Código inválido'); $('#modalOnline').hidden = true; socket.emit('entrarSala', { codigo: c, nome: NOME, cor: $('#corOnline').value, pid: PID }); }
+function mostrarCriarSala() { $('#modalOnline').hidden = true; socket.emit('criarSala', { nome: NOME, pid: PID }); }
+function confirmarEntrarSala() { const c = $('#inputCodigoSala').value.trim().toUpperCase(); if(c.length<4) return alert('Código inválido'); $('#modalOnline').hidden = true; socket.emit('entrarSala', { codigo: c, nome: NOME, pid: PID }); }
 
 function montaLinhas(){
   const n=+$('#qtd').value; let h='';
@@ -876,18 +881,34 @@ function aplicarEstado(s) {
 socket.on('atualizarJogo', (s) => {
   if (MODO !== 'online') return;
   if (s.estado === 'fim') return;
+
   if (s.estado === 'jogando') {
     salvarSessao();
     if (animando) { pendente = s; return; } // espera o peão terminar de andar
     aplicarEstado(s);
   } else {
     $('#lobby').hidden = false; $('#setup').hidden = true; $('#jogo').hidden = true;
+    const eu = s.jogadores.find(x => x.id === socket.id);
+
     let html = '<p style="color:#7fdcff; margin-bottom:10px;">Jogadores conectados:</p>';
-    s.jogadores.forEach((j, i) => { html += `<p style="color:${j.cor}; font-weight:bold;">🟢 ${esc(j.name)} ${i === 0 ? '(Dono)' : ''}</p>`; });
-    html += `<div style="margin-top:15px; padding:10px; background:#ffffff11; border-radius:8px;"><p style="color:#fff; font-size:14px; margin:0 0 5px 0;">Sua cor:</p><select onchange="mudarCorLobby(this.value)" style="width:100%; padding:8px; border-radius:5px; border:none; font-weight:bold;">`;
-    CORES.forEach(c => { const j = s.jogadores.find(x => x.id === socket.id); html += `<option value="${c[1]}" ${(j && j.cor === c[1])?'selected':''}>${c[0]}</option>`; });
-    html += `</select></div>`;
-    if (s.jogadores[0].id === socket.id && s.jogadores.length >= 2) html += `<button onclick="iniciarJogoOnline()" style="margin-top:15px; width:100%; background:#f2c500; color:#10244d; padding:12px; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">▶ Iniciar Partida</button>`;
+    s.jogadores.forEach((j, i) => {
+      const nomeCor = (CORES_ONLINE.find(c => c[1] === j.cor) || ['—'])[0];
+      html += `<p style="font-weight:bold; color:#fff; display:flex; align-items:center; gap:8px; margin:6px 0;">
+        <span style="width:18px; height:18px; border-radius:50%; background:${j.cor}; border:2px solid #fff; display:inline-block;"></span>
+        ${esc(j.name)} ${i === 0 ? '(Dono)' : ''} <small style="color:#7fdcff;">· ${nomeCor}</small></p>`;
+    });
+
+    // só mostra as cores que ninguém mais escolheu (a minha continua na lista)
+    const livres = CORES_ONLINE.filter(c => !s.jogadores.some(j => j !== eu && j.cor === c[1]));
+    html += `<div style="margin-top:15px; padding:10px; background:#ffffff11; border-radius:8px;">
+      <p style="color:#fff; font-size:14px; margin:0 0 5px 0;">Sua cor:</p>
+      <select onchange="mudarCorLobby(this.value)" style="width:100%; padding:8px; border-radius:5px; border:none; font-weight:bold;">
+        ${livres.map(c => `<option value="${c[1]}" ${eu && eu.cor === c[1] ? 'selected' : ''}>${c[0]}</option>`).join('')}
+      </select></div>`;
+
+    if (s.jogadores[0].id === socket.id && s.jogadores.length >= 2)
+      html += `<button onclick="iniciarJogoOnline()" style="margin-top:15px; width:100%; background:#f2c500; color:#10244d; padding:12px; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">▶ Iniciar Partida</button>`;
+
     $('#listaJogadoresLobby').innerHTML = html;
   }
 });

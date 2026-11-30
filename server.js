@@ -19,6 +19,11 @@ const io = new Server(server, { cors: { origin: '*' } });
 app.use(express.static(__dirname));
 
 const salas = {};
+
+// cores do modo online (iguais às do game.js)
+const CORES_SALA = ['#212121','#ec407a','#e53935','#fdd835','#1e88e5','#8e24aa','#43a047','#fb8c00'];
+const corLivre = sala => CORES_SALA.find(c => !sala.jogadores.some(j => j.cor === c));
+
 const CUSTO_CASA = {rosa:120000, azul:50000, vermelho:75000, amarelo:150000,
                     laranja:80000, vclaro:100000, vescuro:100000, roxo:115000};
 
@@ -142,7 +147,7 @@ io.on('connection', (socket) => {
     socket.on('criarSala', (dados) => {
         const cod = Math.random().toString(36).substring(2, 6).toUpperCase();
         salas[cod] = {
-            jogadores: [comPid({ id: socket.id, name: dados.nome, cor: dados.cor, pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false, casas: 0, hotel: false }, dados.pid)],
+            jogadores: [comPid({ id: socket.id, name: dados.nome, cor: CORES_SALA[0], pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false, casas: 0, hotel: false }, dados.pid)],
             donos: Array(40).fill(-1), casas: Array(40).fill(0), hotel: Array(40).fill(false), mort: Array(40).fill(false), vezDe: 0, estado: 'esperando'
         };
         socket.join(cod);
@@ -150,20 +155,26 @@ io.on('connection', (socket) => {
         io.to(cod).emit('atualizarJogo', salas[cod]);
     });
 
-    socket.on('entrarSala', ({ codigo, nome, cor, pid }) => {
-        if (!salas[codigo]) return socket.emit('erro', 'Sala não encontrada');
-        if (salas[codigo].estado !== 'esperando') return socket.emit('erro', 'A partida já começou');
-        salas[codigo].jogadores.push(comPid({ id: socket.id, name: nome, cor, pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false }, pid));
+      socket.on('entrarSala', ({ codigo, nome, pid }) => {
+        const sala = salas[codigo];
+        if (!sala) return socket.emit('erro', 'Sala não encontrada');
+        if (sala.estado !== 'esperando') return socket.emit('erro', 'A partida já começou');
+        if (sala.jogadores.length >= CORES_SALA.length) return socket.emit('erro', 'Sala cheia (máximo 8 jogadores)');
+        sala.jogadores.push(comPid({ id: socket.id, name: nome, cor: corLivre(sala), pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false }, pid));
         socket.join(codigo);
         socket.emit('entrouSala', codigo);
-        io.to(codigo).emit('atualizarJogo', salas[codigo]);
+        io.to(codigo).emit('atualizarJogo', sala);
     });
 
     socket.on('mudarCor', ({ codigo, novaCor }) => {
-        if (salas[codigo]) {
-            const j = salas[codigo].jogadores.find(x => x.id === socket.id);
-            if (j) { j.cor = novaCor; io.to(codigo).emit('atualizarJogo', salas[codigo]); }
-        }
+        const sala = salas[codigo];
+        if (!sala || sala.estado !== 'esperando') return;
+        const j = sala.jogadores.find(x => x.id === socket.id);
+        if (!j) return;
+        const ocupada = sala.jogadores.some(x => x !== j && x.cor === novaCor);
+        if (CORES_SALA.includes(novaCor) && !ocupada) j.cor = novaCor;
+        // manda para todos (se a cor estava ocupada, a lista de quem tentou volta à cor anterior)
+        io.to(codigo).emit('atualizarJogo', sala);
     });
 
     socket.on('iniciarJogo', (codigo) => {
