@@ -134,12 +134,12 @@ async function fimDeJogo(nome, eu, resumo) {
 }
 
 const COR = {rosa:'#d6409f',roxo:'#7b3fa0',laranja:'#f28c1e',amarelo:'#f2c500',vermelho:'#d62d2d',vclaro:'#7ccc5a',vescuro:'#2e8b3d',azul:'#3ba0d8',preto:'#222'};
-// ♿ Paleta Okabe-Ito (segura para daltonismo). Os peões também têm número, então a cor nunca é a única pista.
-const CORES = [['Laranja','#E69F00'],['Preta','#212121'],['Verde','#009E73'],['Amarelo','#F0E442'],['Azul','#0072B2'],['Vermelho','#D55E00'],['Rosa','#CC79A7'],['Branco','#F5F5F5']];
 
-// cores do modo online (uma por jogador, sem repetir)
-const CORES_ONLINE = [['Preta','#212121'],['Rosa','#ec407a'],['Vermelha','#e53935'],['Amarela','#fdd835'],
-                      ['Azul','#1e88e5'],['Roxa','#8e24aa'],['Verde','#43a047'],['Laranja','#fb8c00']];
+// cores dos peões (iguais no modo local e no online). Os peões também têm número, então a cor nunca é a única pista.
+const CORES = [['Preta','#212121'],['Rosa','#ec407a'],['Vermelha','#e53935'],['Amarela','#fdd835'],
+               ['Azul','#1e88e5'],['Roxa','#8e24aa'],['Verde','#43a047'],['Laranja','#fb8c00']];
+const CORES_ONLINE = CORES; // o lobby online usa a mesma lista
+
 
 // ♿ Número de cada grupo de cor (aparece dentro da faixa colorida da casa)
 const GRUPO_NUM = {rosa:'1',roxo:'2',laranja:'3',amarelo:'4',vermelho:'5',vclaro:'6',vescuro:'7',azul:'8',preto:'9'};
@@ -341,10 +341,22 @@ function montaLinhas(){
     const nomePadrao = MODO==='ia' ? (i===0?NOME:'Potiguar0'+(83+i)) : (i===0?NOME:'Jogador '+(i+1));
     h+=`<div class="lin">
           <input value="${nomePadrao}" ${ia?'disabled':''} style="flex:2; margin-bottom:0;">
-          <select style="flex:1; margin-bottom:0;">${CORES.map((c,j)=>`<option value="${c[1]}" ${j===i?'selected':''}>${c[0]}</option>`).join('')}</select>
+          <select onchange="atualizaCoresLocais()" style="flex:1; margin-bottom:0;">${CORES.map((c,j)=>`<option value="${c[1]}" ${j===i?'selected':''}>${c[0]}</option>`).join('')}</select>
         </div>`;
   }
   $('#linhas').innerHTML=h;
+  atualizaCoresLocais();
+}
+
+// cada jogador só vê as cores que os outros ainda não escolheram
+function atualizaCoresLocais(){
+  const sels = [...document.querySelectorAll('.lin select')];
+  const usadas = sels.map(s => s.value);
+  sels.forEach(s => [...s.options].forEach(o => {
+    const ocupada = o.value !== s.value && usadas.includes(o.value);
+    o.disabled = ocupada; // no iPhone a opção aparece apagada
+    o.hidden = ocupada;   // no Chrome/Android ela some da lista
+  }));
 }
 
 function iniciar(){
