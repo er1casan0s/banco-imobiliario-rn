@@ -1,4 +1,4 @@
-const CACHE = 'banco-rn-v4'; // Mude o número da versão aqui
+const CACHE = 'banco-rn-v2'; // Mude o número da versão aqui
 const ASSETS = ['/', '/index.html', '/style.css', '/game.js', '/sons.js', '/acessibilidade.js', '/carrossel.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
