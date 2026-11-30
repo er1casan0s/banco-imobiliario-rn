@@ -1,4 +1,8 @@
 *{box-sizing:border-box}
+
+[hidden] { display: none !important; }
+
+
 body{margin:0;font-family:'Orbitron','Segoe UI',Arial,sans-serif;color:#fff;
   background:linear-gradient(#00e5ff12 1px,transparent 1px) 0 0/40px 40px, linear-gradient(90deg,#00e5ff12 1px,transparent 1px) 0 0/40px 40px, radial-gradient(circle at 50% 20%,#0d4fa8,#050f2b 70%);
   background-attachment:fixed; min-height:100vh;}

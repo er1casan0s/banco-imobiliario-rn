@@ -1,4 +1,4 @@
-const { add } = require("firebase/firestore/pipelines");
+//const { add } = require("firebase/firestore/pipelines");
 
 window.tocar = window.tocar || function () {};
 
