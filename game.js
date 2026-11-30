@@ -925,8 +925,8 @@ socket.on('resultadoDados', async (d) => {
   }
 
   // só o jogador da vez decide; os outros só veem o aviso no histórico
-  if (d.jogadorId !== socket.id) {
-    if (d.acao === 'comprar') addLog(`⏳ ${esc(d.jogador)} está decidindo se compra ${T[d.posFinal].n}...`);
+    if (d.jogadorId !== socket.id || !d.acao) {
+    if (d.decidindo) addLog(`⏳ ${esc(d.jogador)} está decidindo se compra ${T[d.posFinal].n}...`);
     return;
   }
 

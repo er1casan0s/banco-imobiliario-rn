@@ -174,6 +174,7 @@ io.on('connection', (socket) => {
         const sala = salas[codigo];
         if (!sala || sala.estado !== 'jogando') return;
         const j = sala.jogadores[sala.vezDe];
+        if (j.id !== socket.id) return; // só o jogador da vez pode rolar
         const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6), total = a + b;
         const posIni = j.pos;
         j.pos = (posIni + total) % 40;
@@ -223,16 +224,11 @@ io.on('connection', (socket) => {
 
         if (db) { try { await db.collection('salas').doc(codigo).set({ jogadores: sala.jogadores, vezDe: sala.vezDe, atualizadoEm: new Date() }, { merge: true }); } catch (e) {} }
 
-        io.to(codigo).emit('resultadoDados', {
-            a, b, total,
-            jogador: j.name,
-            jogadorId: j.id,
-            posIni,
-            posFinal: j.pos,
-            acao,
-            acaoMsg,
-            avisos
-        });
+               const resultado = { a, b, total, jogador: j.name, jogadorId: j.id, posIni, posFinal: j.pos, acaoMsg, avisos };
+        // só quem jogou recebe a janela (comprar, carta, preso)
+        socket.emit('resultadoDados', { ...resultado, acao });
+        // os outros só veem o peão andar e o aviso no histórico
+        socket.to(codigo).emit('resultadoDados', { ...resultado, acao: null, decidindo: acao === 'comprar' });
 
         if (!acao && casa.t !== 'ca') {
             proxVez(sala,codigo);
@@ -361,9 +357,11 @@ io.on('connection', (socket) => {
         }
     });
 
-    socket.on('avancarVez', (codigo) => {
-        const sala = salas[codigo];
-        if (sala) { proxVez(sala,codigo); io.to(codigo).emit('atualizarJogo', sala); }
+        socket.on('avancarVez', (codigo) => {
+        const sala = salas[codigo]; if (!sala) return;
+        if (sala.jogadores[sala.vezDe].id !== socket.id) return; // só o jogador da vez encerra a vez
+        proxVez(sala, codigo);
+        io.to(codigo).emit('atualizarJogo', sala);
     });
 
     socket.on('proporNegociacao', ({ codigo, jogadorAlvoId, dar, receber, dinheiro }) => {
@@ -465,4 +463,4 @@ setInterval(() => {
 }, 2000);
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`RODANDO NA PORTA ${PORT}`));
+server.listen(PORT, () => console.log(`RODANDO NA PORTA ${PORT} - versão 4`));
