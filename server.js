@@ -235,28 +235,35 @@ io.on('connection', (socket) => {
         });
 
         if (!acao && casa.t !== 'ca') {
-            proxVez(sala);
+            proxVez(sala,codigo);
             io.to(codigo).emit('atualizarJogo', sala);
         }
         checarVitoria(codigo);
     });
 
-    socket.on('comprarPropriedade', async (codigo) => {
-        const sala = salas[codigo];
+    socket.on('comprarPropriedade', (codigo) => {
+        const sala = salas[codigo]; if (!sala) return;
         const j = sala.jogadores[sala.vezDe];
+        if (j.id !== socket.id) return; // só o jogador da vez pode comprar
         const casa = T[j.pos];
 
-        if (j.money >= casa.p) {
+        if (sala.donos[j.pos] === -1 && j.money >= casa.p) {
             perder(j, casa.p);
             sala.donos[j.pos] = sala.vezDe;
+            msg(codigo, `🏠 ${j.name} comprou ${casa.n} por R$ ${casa.p.toLocaleString('pt-BR')}.`);
+        } else {
+            msg(codigo, `❌ ${j.name} não tinha dinheiro para comprar ${casa.n}.`);
         }
-        proxVez(sala);
+        proxVez(sala, codigo);
         io.to(codigo).emit('atualizarJogo', sala);
     });
 
     socket.on('recusarCompra', (codigo) => {
-        const sala = salas[codigo];
-        proxVez(sala);
+        const sala = salas[codigo]; if (!sala) return;
+        const j = sala.jogadores[sala.vezDe];
+        if (j.id !== socket.id) return;
+        msg(codigo, `🚫 ${j.name} não comprou ${T[j.pos].n}.`);
+        proxVez(sala, codigo);
         io.to(codigo).emit('atualizarJogo', sala);
     });
 
@@ -264,6 +271,8 @@ io.on('connection', (socket) => {
         const sala = salas[codigo]; if (!sala) return;
         v = Number(v) || 0;
         const j = sala.jogadores[sala.vezDe];
+                if (j.id !== socket.id) return; // só o jogador da vez aplica a carta
+
         const outros = sala.jogadores.filter(x => x !== j && !x.out);
         const avisos = [];
         if (tipo === 'm') { if (v >= 0) ganhar(j, v); else perder(j, -v); }
@@ -279,33 +288,33 @@ io.on('connection', (socket) => {
             avisos.push({ tipo: 'salario', jogadorId: j.id, nome: j.name, valor: 200000 });
         }
         else if (tipo === 'bankrupt') { // perde metade do saldo atual
-    const perdido = Math.max(0, Math.floor(j.money / 2));
-    perder(j, perdido);
-    avisos.push({ tipo: 'falencia', jogadorId: j.id, nome: j.name, valor: perdido });
+        const perdido = Math.max(0, Math.floor(j.money / 2));
+        perder(j, perdido);
+        avisos.push({ tipo: 'falencia', jogadorId: j.id, nome: j.name, valor: perdido });
 
-    // Se ficou negativo, vende propriedades ao banco (preço inicial) antes de falir
-    if (j.money < 0) {
-        const props = T.map((c, k) => k).filter(k => sala.donos[k] === sala.vezDe);
-        if (props.length > 0) {
-            let valorVenda = 0;
-            props.forEach(k => {
-                valorVenda += T[k].p;
-                sala.donos[k] = -1;
-                sala.mort[k] = false;
-                sala.casas[k] = 0;
-                sala.hotel[k] = false;
-            });
+        // Se ficou negativo, vende propriedades ao banco (preço inicial) antes de falir
+        if (j.money < 0) {
+            const props = T.map((c, k) => k).filter(k => sala.donos[k] === sala.vezDe);
+            if (props.length > 0) {
+                let valorVenda = 0;
+                props.forEach(k => {
+                    valorVenda += T[k].p;
+                    sala.donos[k] = -1;
+                    sala.mort[k] = false;
+                    sala.casas[k] = 0;
+                    sala.hotel[k] = false;
+                });
             ganhar(j, valorVenda);
-            msg(codigo, `🏚️ ${j.name} vendeu ${props.length} propriedade(s) ao banco por R$ ${valorVenda.toLocaleString('pt-BR')} para continuar.`);
+                    msg(codigo, `🏚️ ${j.name} vendeu ${props.length} propriedade(s) ao banco por R$ ${valorVenda.toLocaleString('pt-BR')} para continuar.`);
+                }
+            }
         }
-    }
-}
-        varrerFalencias(sala, codigo, avisos);
-        proxVez(sala);
-        io.to(codigo).emit('atualizarJogo', sala);
-        if (avisos.length) io.to(codigo).emit('avisos', avisos);
-        checarVitoria(codigo);
-    });
+            varrerFalencias(sala, codigo, avisos);
+            proxVez(sala,codigo);
+            io.to(codigo).emit('atualizarJogo', sala);
+            if (avisos.length) io.to(codigo).emit('avisos', avisos);
+            checarVitoria(codigo);
+        });
 
     socket.on('construir', ({ codigo, pos }) => {
         const sala = salas[codigo]; if (!sala) return;
@@ -345,15 +354,16 @@ io.on('connection', (socket) => {
         const sala = salas[codigo];
         if (sala) {
             const j = sala.jogadores[sala.vezDe];
+            if (j.id !== socket.id) return;
             if (j.money >= 200000) { j.money -= 200000; j.jail = 0; j.pos = 10; }
-            proxVez(sala);
+            proxVez(sala,codigo);
             io.to(codigo).emit('atualizarJogo', sala);
         }
     });
 
     socket.on('avancarVez', (codigo) => {
         const sala = salas[codigo];
-        if (sala) { proxVez(sala); io.to(codigo).emit('atualizarJogo', sala); }
+        if (sala) { proxVez(sala,codigo); io.to(codigo).emit('atualizarJogo', sala); }
     });
 
     socket.on('proporNegociacao', ({ codigo, jogadorAlvoId, dar, receber, dinheiro }) => {
@@ -414,7 +424,7 @@ io.on('connection', (socket) => {
         j.out = true; j.offline = true; j.offlineDesde = Date.now();
         liberarBens(sala, idx);
         msg(codigo, `${j.name} saiu da partida.`);
-        if (sala.vezDe === idx) proxVez(sala);
+        if (sala.vezDe === idx) proxVez(sala,codigo);
         io.to(codigo).emit('atualizarJogo', sala);
         checarVitoria(codigo);
     });
@@ -448,7 +458,7 @@ setInterval(() => {
         const j = sala.jogadores[sala.vezDe];
         if (j && (j.out || (j.offline && agora - j.offlineDesde > 20000))) {
             if (!j.out) msg(cod, `Vez de ${j.name} pulada (offline).`);
-            proxVez(sala);
+            proxVez(sala,cod);
             io.to(cod).emit('atualizarJogo', sala);
         }
     }

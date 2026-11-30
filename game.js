@@ -826,11 +826,25 @@ function negociar(){
       return addLog(`🤝 Proposta enviada para ${o.name}.`);
     }
 
-    const ok = o.ai ? dou >= recebo * 1.1 : true; 
+       if (d > G.p[me].money || -d > o.money) return ask('Erro', 'Negociação cancelada: falta dinheiro.');
+
+    let ok;
+    if (o.ai) {
+      ok = dou >= recebo * 1.1;
+    } else {
+      // jogador humano: pergunta para ele antes de fechar
+      const quem = esc(G.p[me].name);
+      const din = d >= 0 ? `${quem} te paga ${R(d)}` : `Você paga ${R(-d)} a ${quem}`;
+      const resp = await ask(`🤝 Proposta para ${esc(o.name)}`,
+        `<p>📱 Passe o aparelho para <b>${esc(o.name)}</b>.</p>
+         ${quem} te dá: <b>${m >= 0 ? T[m].n : 'nenhuma propriedade'}</b><br>
+         ${quem} quer: <b>${x >= 0 ? T[x].n : 'nenhuma propriedade'}</b><br>
+         ${din}`,
+        ['Aceitar', 'Recusar']);
+      ok = resp === 0;
+    }
 
     if (!ok) return addLog(`🤝 ${o.name} recusou a proposta.`);
-    if (d > G.p[me].money || -d > o.money) return ask('Erro', 'Negociação cancelada: falta dinheiro.');
-
     if (m >= 0) G.own[m] = j; 
     if (x >= 0) G.own[x] = me; 
     G.p[me].money -= d; 
@@ -904,8 +918,18 @@ socket.on('resultadoDados', async (d) => {
     if (pendente) { const st = pendente; pendente = null; aplicarEstado(st); }
   }
 
-    // eu faliu nesta jogada?
-  if (!jogoAcabou && (d.avisos || []).some(a => a.tipo === 'faliu' && a.jogadorId === socket.id)) { await perguntarSaida(); return; }
+  // eu faliu nesta jogada?
+  if (!jogoAcabou && (d.avisos || []).some(a => a.tipo === 'faliu' && a.jogadorId === socket.id)) {
+    await perguntarSaida();
+    return;
+  }
+
+  // só o jogador da vez decide; os outros só veem o aviso no histórico
+  if (d.jogadorId !== socket.id) {
+    if (d.acao === 'comprar') addLog(`⏳ ${esc(d.jogador)} está decidindo se compra ${T[d.posFinal].n}...`);
+    return;
+  }
+
   if (d.acao === 'comprar') {
     const casa = T[d.posFinal];
     ask(casa.n, `Preço: ${R(casa.p)}<br>Seu saldo: ${R(jogador.money)}`, ['Comprar', 'Não comprar']).then(r => {
