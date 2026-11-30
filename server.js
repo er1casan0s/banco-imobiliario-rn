@@ -39,6 +39,11 @@ const perder = (j, v) => { j.money -= v; j.gasto = (j.gasto || 0) + v; };
 
 // mensagem no histórico de todos
 const msg = (cod, texto) => io.to(cod).emit('resultadoDados', { a: 0, b: 0, total: 0, jogador: 'Sistema', acaoMsg: texto });
+
+
+// 🆕 classifica a carta: true = Bônus (verde) | false = Ônus (vermelho)
+const cartaEhBonus = (tipo, v) => tipo === 'm' ? v > 0 : ['all', 'free', 'start'].includes(tipo);
+
 // guarda a identidade (pid) sem enviá-la aos outros jogadores
 const comPid = (j, pid) => Object.defineProperty(j, 'pid', { value: pid });
 
@@ -478,27 +483,35 @@ socket.on('enviarLance', ({ codigo, valor }) => {
     }
 });
 
-socket.on('acaoCarta', ({ codigo, tipo, v }) => {
-        const sala = salas[codigo]; if (!sala) return;
-        v = Number(v) || 0;
-        const j = sala.jogadores[sala.vezDe];
-                if (j.id !== socket.id) return; // só o jogador da vez aplica a carta
+socket.on('acaoCarta', ({ codigo, tipo, v, txt }) => {   // 🆕 recebe txt
+    const sala = salas[codigo]; if (!sala) return;
+    v = Number(v) || 0;
+    const j = sala.jogadores[sala.vezDe];
+    if (j.id !== socket.id) return; // só o jogador da vez aplica a carta
 
-        const outros = sala.jogadores.filter(x => x !== j && !x.out);
-        const avisos = [];
-        if (tipo === 'm') { if (v >= 0) ganhar(j, v); else perder(j, -v); }
-        else if (tipo === 'all') outros.forEach(o => { perder(o, v); ganhar(j, v); });
-        else if (tipo === 'each') outros.forEach(o => { ganhar(o, v); perder(j, v); });
-        else if (tipo === 'jail') {
-            j.pos = 10; j.jail = 2;
-            avisos.push({ tipo: 'preso', jogadorId: j.id, nome: j.name });
-        }
-        else if (tipo === 'free') j.free++;
-        else if (tipo === 'start') {
-            j.pos = 0; ganhar(j, 200000);
-            avisos.push({ tipo: 'salario', jogadorId: j.id, nome: j.name, valor: 200000 });
-        }
-        else if (tipo === 'bankrupt') { // perde metade do saldo atual
+    // 🆕 mostra a carta no histórico de TODOS os jogadores
+    const ehBonus = cartaEhBonus(tipo, v);
+    const textoCarta = String(txt || '').replace(/[<>]/g, '').slice(0, 220);
+    if (textoCarta) {
+        msg(codigo, `${ehBonus ? '🍀' : '💸'} ${j.name} tirou ${ehBonus ? 'BÔNUS' : 'ÔNUS'}: ${textoCarta}`);
+    }
+
+    const outros = sala.jogadores.filter(x => x !== j && !x.out);
+    const avisos = [];
+
+    if (tipo === 'm') { if (v >= 0) ganhar(j, v); else perder(j, -v); }
+    else if (tipo === 'all') outros.forEach(o => { perder(o, v); ganhar(j, v); });
+    else if (tipo === 'each') outros.forEach(o => { ganhar(o, v); perder(j, v); });
+    else if (tipo === 'jail') {
+        j.pos = 10; j.jail = 2;
+        avisos.push({ tipo: 'preso', jogadorId: j.id, nome: j.name });
+    }
+    else if (tipo === 'free') j.free++;
+    else if (tipo === 'start') {
+        j.pos = 0; ganhar(j, 200000);
+        avisos.push({ tipo: 'salario', jogadorId: j.id, nome: j.name, valor: 200000 });
+    }
+    else if (tipo === 'bankrupt') { // perde metade do saldo atual
         const perdido = Math.max(0, Math.floor(j.money / 2));
         perder(j, perdido);
         avisos.push({ tipo: 'falencia', jogadorId: j.id, nome: j.name, valor: perdido });
@@ -515,17 +528,18 @@ socket.on('acaoCarta', ({ codigo, tipo, v }) => {
                     sala.casas[k] = 0;
                     sala.hotel[k] = false;
                 });
-            ganhar(j, valorVenda);
-                    msg(codigo, `🏚️ ${j.name} vendeu ${props.length} propriedade(s) ao banco por R$ ${valorVenda.toLocaleString('pt-BR')} para continuar.`);
-                }
+                ganhar(j, valorVenda);
+                msg(codigo, `🏚️ ${j.name} vendeu ${props.length} propriedade(s) ao banco por R$ ${valorVenda.toLocaleString('pt-BR')} para continuar.`);
             }
         }
-            varrerFalencias(sala, codigo, avisos);
-            proxVez(sala,codigo);
-            io.to(codigo).emit('atualizarJogo', sala);
-            if (avisos.length) io.to(codigo).emit('avisos', avisos);
-            checarVitoria(codigo);
-        });
+    }
+
+    varrerFalencias(sala, codigo, avisos);
+    proxVez(sala, codigo);
+    io.to(codigo).emit('atualizarJogo', sala);
+    if (avisos.length) io.to(codigo).emit('avisos', avisos);
+    checarVitoria(codigo);
+});
 
     socket.on('construir', ({ codigo, pos }) => {
         const sala = salas[codigo]; if (!sala) return;

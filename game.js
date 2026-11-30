@@ -60,8 +60,12 @@ function pararTimerOffline() {
 
 
 // ===== JANELA MODAL (estava faltando!) =====
-function ask(titulo, corpo, botoes = ['OK']) {
+function ask(titulo, corpo, botoes = ['OK'], tema = null) {
   return new Promise(res => {
+    const carta = document.querySelector('#modal .carta');
+    carta.classList.remove('bonus', 'onus');   // limpa o tema anterior
+    if (tema) carta.classList.add(tema);
+
     $('#mt').innerHTML = titulo;
     $('#mb').innerHTML = corpo;
     const box = $('#mbtn'); box.innerHTML = '';
@@ -352,6 +356,17 @@ const CARTAS = [
  ['Seu contracheque chegou! Avance ao Início e receba R$ 200.000.','start']
 ];
 
+// ===== BÔNUS (verde) x ÔNUS (vermelho) =====
+function classificaCarta(tipo, v) {
+  if (tipo === 'm') return v > 0 ? 'bonus' : 'onus';
+  if (['all', 'free', 'start'].includes(tipo)) return 'bonus';
+  return 'onus'; // each, jail, bankrupt
+}
+const TEMA_CARTA = {
+  bonus: { icone: '🍀', rotulo: 'BÔNUS', titulo: '🎴 FORTUNA? <small>🍀 BÔNUS</small>' },
+  onus:  { icone: '💸', rotulo: 'ÔNUS',  titulo: '🎴 FORTUNA? <small>💸 ÔNUS</small>' }
+};
+
 let AC; let MODO = 'ia', NOME = '';
 let G = {p:[], own:[], mort:[], casas:[], hotel:[], cur:0, roll:0, rolled:false, busy:false, duplas:0, historico:[]};
 let totalGasto = {}; let totalGanho = {};
@@ -424,9 +439,7 @@ function montaTabuleiro(){
   $('#board').innerHTML = ''; 
   const centro = document.createElement('div'); centro.className = 'centro';
    centro.innerHTML = `
-   <div class="logo">
-      <img src="/logo-birn.png" alt="Banco Imobiliário do RN">
-    </div>
+  <div class="logo"><img src="/logo-birn.png" alt="Banco Imobiliário do RN"></div>
     <div id="dados" aria-live="polite">🎲 🎲</div>
     <div id="botoes">
       <button id="bRoll"  onclick="rolar()">🎲 Rolar dados</button>
@@ -527,10 +540,13 @@ function ui(){
       </div>`).join('');
 
   // Atualiza o histórico
-  $('#log').innerHTML = G.historico.slice(0, 15).map(t => {
+    $('#log').innerHTML = G.historico.slice(0, 30).map(t => {
     const jogador = G.p.find(x => t.includes(x.name));
-    const cor = jogador ? jogador.cor : '#00e5ff';
-    return `<div class="lg" style="border-color:${cor}">${t}</div>`;
+    let cor = jogador ? jogador.cor : '#00e5ff';
+    let classe = '';
+    if (t.startsWith('🍀'))      { cor = '#43c04a'; classe = ' lg-bonus'; }
+    else if (t.startsWith('💸')) { cor = '#ff5252'; classe = ' lg-onus'; }
+    return `<div class="lg${classe}" style="border-color:${cor}">${t}</div>`;
   }).join('');
       
   let h;
@@ -823,8 +839,15 @@ async function land(p){
 async function carta(p){
   const [txt,tipo,v]=CARTAS[Math.random()*CARTAS.length|0];
   tocar('carta'); // 🔊
+
   await ask('🎴 FORTUNA?',txt);
-  if(tipo === 'm'){ p.money += v; if(v>0) totalGanho[p.name]+=v; else totalGasto[p.name]+=Math.abs(v); addLog(`${p.name}: ${txt}`); }
+
+  // 📜 todos veem a carta no histórico
+  addLog(`${TEMA_CARTA[tema].icone} ${p.name} tirou ${TEMA_CARTA[tema].rotulo}: ${txt}`);
+
+
+  if(tipo === 'm'){ p.money += v; if(v>0) totalGanho[p.name]+=v; else totalGasto[p.name]+=Math.abs(v); }
+  
   else if(tipo === 'all'){ G.p.filter(x => x!==p && !x.out).forEach(o => { o.money -= v; totalGasto[o.name]+=v; p.money += v; totalGanho[p.name]+=v; }); addLog(`${p.name} recebeu de todos.`); }
   else if(tipo === 'each'){ G.p.filter(x => x!==p && !x.out).forEach(o => { o.money += v; totalGanho[o.name]+=v; p.money -= v; totalGasto[p.name]+=v; }); addLog(`${p.name} pagou a todos.`); }
   else if(tipo === 'jail'){ p.pos=10; p.jail=2; addLog(`${p.name} foi preso pela fiscalização.`); ui(); await avisoLocal('preso', p); }
@@ -1227,10 +1250,12 @@ socket.on('resultadoDados', async (d) => {
     });
   }
   else if (d.acao === 'carta') {
-    const [txt,tipo,v] = CARTAS[Math.random()*CARTAS.length|0];
-    tocar('carta'); // 🔊
-    ask('🎴 FORTUNA?', txt).then(() => socket.emit('acaoCarta', { codigo: salaAtual, tipo, v }));
-  }
+  const [txt,tipo,v] = CARTAS[Math.random()*CARTAS.length|0];
+  const tema = classificaCarta(tipo, v);
+  tocar('carta'); // 🔊
+  ask(TEMA_CARTA[tema].titulo, txt, ['OK'], tema)
+    .then(() => socket.emit('acaoCarta', { codigo: salaAtual, tipo, v, txt })); // ← agora envia txt
+}
 });
 
 socket.on('iniciarTimer', ({ tipo, tempo }) => {

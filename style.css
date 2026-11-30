@@ -1,7 +1,6 @@
 *{box-sizing:border-box}
 
-[hidden] { display: none !important; }
-
+[hidden]{display:none!important}
 
 body{margin:0;font-family:'Orbitron','Segoe UI',Arial,sans-serif;color:#fff;
   background:linear-gradient(#00e5ff12 1px,transparent 1px) 0 0/40px 40px, linear-gradient(90deg,#00e5ff12 1px,transparent 1px) 0 0/40px 40px, radial-gradient(circle at 50% 20%,#0d4fa8,#050f2b 70%);
@@ -10,6 +9,7 @@ button{background:#f2c500;color:#10244d;border:0;border-radius:8px;padding:10px 
 button:disabled{opacity:.35;cursor:not-allowed}
 input,select{padding:9px;border-radius:8px;border:0;font-size:15px}
 
+/* ===== TELA INICIAL ===== */
 #setup{margin:6vh auto;max-width:560px;padding:32px 26px;border-radius:20px;background:#06163dcc;border:1px solid #00e5ff88;backdrop-filter:blur(8px);box-shadow:0 0 30px #00e5ff55;text-align:center}
 #setup h1{font-size:clamp(22px,6vw,34px);letter-spacing:2px;margin:0 0 4px;background:linear-gradient(90deg,#00e5ff,#fff,#f2c500);-webkit-background-clip:text;background-clip:text;color:transparent}
 #setup h1 span{color:inherit}
@@ -19,7 +19,7 @@ input,select{padding:9px;border-radius:8px;border:0;font-size:15px}
 #setup input,#setup select{background:#0a1f4d;color:#fff;border:1px solid #00e5ff66;font-family:inherit;width:100%;margin-bottom:14px;text-align:center}
 .lin{display:flex;gap:6px;margin:6px 0}.lin input{flex:1}
 
-/* Layout Jogo */
+/* ===== LAYOUT DO JOGO ===== */
 #jogo{
   display:flex;
   flex-wrap:wrap;
@@ -42,7 +42,7 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 #log{max-height:260px;overflow:auto;font-size:13px;padding-right:4px}
 .lg{font-size:13px;line-height:1.35;padding:6px 10px;margin-bottom:5px;border-left:4px solid #00e5ff;background:#ffffff0d;border-radius:0 8px 8px 0}
 
-/* Casas (fonte ajustada para não cortar) */
+/* ===== CASAS ===== */
 .cell{position:relative;background:#1d6fc4;border:1px solid #0a2a5e;font-size:1.1cqw;
   display:flex;flex-direction:column;justify-content:flex-end;text-align:center;
   overflow:hidden;line-height:1.1;padding-bottom:1.6cqw}
@@ -60,15 +60,18 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 .pawn{width:2cqw;height:2.8cqw;border-radius:50% 50% 25% 25%/40% 40% 20% 20%;position:relative;margin:0 .1cqw;border:1px solid #000}
 .pawn::before{content:"";position:absolute;top:-1.1cqw;left:.3cqw;width:1.4cqw;height:1.4cqw;border-radius:50%;background:inherit;border:1px solid #000}
 
-/* Centro 
-.centro{grid-area:2/2/11/11;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.centro h2{font-size:4cqw;margin:0;background:#0f4aa8;padding:1cqw 2cqw;border:.4cqw solid #8cc8ff;border-radius:8px}
-#dados{font-size:7cqw;margin:1cqw}
-#botoes{display:flex;flex-wrap:wrap;justify-content:center}*/
-
 /* ===== CENTRO DO TABULEIRO ===== */
-.centro{grid-area:2/2/11/11;position:relative;overflow:hidden;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqw;text-align:center;
+.centro{
+  grid-area:2/2/11/11;
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;   /* logo no topo, dados e botões embaixo */
+  gap:1.2cqw;
+  padding:1cqw 0 1.5cqw;
+  text-align:center;
   background:
     radial-gradient(circle at 50% 35%,#1d6fc466,transparent 55%),
     radial-gradient(circle at 50% 100%,#f2c50026,transparent 50%);}
@@ -79,8 +82,24 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
   animation:giraLuz 10s linear infinite}
 @keyframes giraLuz{to{transform:rotate(360deg)}}
 
-/* logo */
-.logo{position:relative;z-index:1}
+/* LOGO: ocupa só o espaço que sobrar entre o topo e os dados */
+.logo{
+  position:relative;
+  z-index:1;
+  flex:1 1 0;        /* pega o espaço que sobrar */
+  min-height:0;      /* pode encolher */
+  width:100%;
+}
+.logo img{
+  position:absolute; /* não influencia o tamanho do layout */
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  filter:drop-shadow(0 0 1.2cqw #00e5ff99);
+}
+
+/* título em texto (caso volte a usar no lugar do logo) */
 .centro h2{margin:0;font-size:4cqw;line-height:1.15;color:#fff;letter-spacing:.2cqw;
   padding:1.4cqw 3.5cqw;border-radius:1.6cqw;
   background:linear-gradient(135deg,#06163d,#0f4aa8);
@@ -91,8 +110,8 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 @keyframes neon{50%{box-shadow:0 0 4cqw #00e5ffcc,inset 0 0 2.5cqw #00e5ff55}}
 .sub{margin:1cqw 0 0;font-size:1.25cqw;letter-spacing:.4cqw;color:#7fdcff;text-transform:uppercase}
 
-/* dados */
-#dados{position:relative;z-index:1;margin:0;font-size:8cqw;line-height:1;color:#fff;
+/* dados (nunca encolhem) */
+#dados{position:relative;z-index:1;flex:0 0 auto;margin:0;font-size:6.5cqw;line-height:1;color:#fff;
   padding:.6cqw 3cqw;border-radius:2cqw;
   background:#ffffff12;border:.25cqw solid #ffffff40;
   box-shadow:0 0 3cqw #00e5ff55;text-shadow:0 0 1.5cqw #00e5ff}
@@ -102,8 +121,8 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
   50%{transform:rotate(10deg) scale(1.15)}
   100%{transform:rotate(-10deg) scale(1.08)}}
 
-/* botões */
-#botoes{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:1.2cqw;width:64%}
+/* botões (nunca encolhem) */
+#botoes{position:relative;z-index:1;flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:1.2cqw;width:64%}
 #botoes button{margin:0;width:100%;min-height:0;
   padding:1.4cqw 1cqw;border-radius:1.3cqw;
   font-family:Orbitron,'Segoe UI',sans-serif;font-weight:800;font-size:clamp(11px,1.6cqw,17px);
@@ -128,10 +147,7 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 #botoes button:disabled{background:#2a3a5e;color:#8393b5;border-color:#ffffff22;
   box-shadow:none;text-shadow:none;animation:none;filter:none;opacity:.75;cursor:not-allowed}
 
-
-  /**/
-
-/* Ranking */
+/* ===== RANKING ===== */
 .rk{display:grid;grid-template-columns:30px 22px 1fr auto;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;border-radius:10px;background:#ffffff12;border:1px solid transparent}
 .rk.vez{background:#00e5ff22;border-color:#00e5ff;box-shadow:0 0 10px #00e5ff55}
 .rk.out{opacity:.4;text-decoration:line-through}
@@ -141,8 +157,7 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 .rk .inf small{display:block;font-size:11px;margin-top:2px;}
 .rk .tot{font-weight:700;color:#ffe36b;font-size:13px;text-align:right}
 
-/* Modal */
-[hidden]{display:none!important}
+/* ===== MODAL ===== */
 #modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
 .carta{background:#fff;color:#10244d;width:min(90vw,340px);border-radius:14px;padding:18px;text-align:center;border:6px solid #1d6fc4;animation:vira .4s}
 #mt{font-weight:800;font-size:20px;margin-bottom:8px;color:#0f4aa8}
@@ -150,109 +165,55 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 #mb select,#mb input{border:1px solid #888;width:100%;margin:3px 0}
 @keyframes vira{from{transform:rotateY(90deg) scale(.6)}to{transform:none}}
 
-
-
-/* Design dos botões de ação no centro 
-#botoes button {
-  background: linear-gradient(135deg, #f2c500, #d6a000);
-  color: #10244d;
-  border: 2px solid #fff;
-  border-radius: 12px;
-  font-weight: 800;
-  padding: 12px 20px;
-  margin: 5px;
-  font-size: 15px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-  transition: all 0.2s ease;
-}
-
-#botoes button:hover:not(:disabled) {
-  transform: scale(1.05);
-  box-shadow: 0 6px 12px rgba(242, 197, 0, 0.4);
-  background: linear-gradient(135deg, #ffdf4d, #f2c500);
-}
-
-#botoes button:disabled {
-  background: #4a5568;
-  color: #a0aec0;
-  border-color: #2d3748;
-  box-shadow: none;
-  opacity: 0.7;
-}*/
-
-
-
 /* ===== RESPONSIVO: TABLET E TELAS MÉDIAS ===== */
-@media (max-width: 1024px) {
-  #jogo {
-    flex-direction: column;
-    align-items: center;
+@media (max-width:1024px){
+  #jogo{
+    flex-direction:column;
+    align-items:center;
   }
-  .board {
-    width: min(96vw, calc(100vh - 120px));
+  .board{
+    width:min(96vw,calc(100vh - 120px));
   }
-  aside {
-    width: 96vw;
-    max-width: 96vw;
-    min-width: 0;
-  }
-}
-
-/* ===== RESPONSIVO: CELULAR (extra, para não quebrar) ===== */
-@media (max-width: 600px) {
-  .board {
-    width: 100vw;
-    border-radius: 0;
-  }
-  #botoes {
-    width: 80%;
-    gap: 2cqw;
-  }
-  #botoes button {
-    font-size: clamp(10px, 2.8cqw, 14px);
-    padding: 1.8cqw 1cqw;
-  }
-  .centro h2 {
-    font-size: 5cqw;
-  }
-  #dados {
-    font-size: 10cqw;
+  aside{
+    width:96vw;
+    max-width:96vw;
+    min-width:0;
   }
 }
 
-
-/* Centro do tabuleiro: coluna que distribui o espaço */
-.board .centro {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  overflow: hidden;
+/* ===== RESPONSIVO: CELULAR ===== */
+@media (max-width:600px){
+  .board{
+    width:100vw;
+    border-radius:0;
+  }
+  #botoes{
+    width:80%;
+    gap:2cqw;
+  }
+  #botoes button{
+    font-size:clamp(10px,2.8cqw,14px);
+    padding:1.8cqw 1cqw;
+  }
+  .centro h2{
+    font-size:5cqw;
+  }
+  #dados{
+    font-size:8cqw;
+  }
 }
 
-/* Logo: usa só o espaço que sobrar e encolhe se precisar */
-.board .centro .logo {
-  flex: 1 1 0;      /* ocupa o que sobra */
-  min-height: 0;    /* permite encolher abaixo do tamanho da imagem */
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
+/* ===== CARTAS: BÔNUS (verde) e ÔNUS (vermelho) ===== */
+#mt small{display:block;font-size:12px;letter-spacing:2px;margin-top:4px}
 
-.board .centro .logo img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  border-radius: 14px;
-  filter: drop-shadow(0 0 10px #00e5ff);
-}
+.carta.bonus{background:linear-gradient(160deg,#f1fff3,#c8f3cd);border-color:#2e9e3f;color:#0d3b17;box-shadow:0 0 30px #43c04acc}
+.carta.bonus #mt{color:#1b7a2b}
+.carta.bonus #mbtn button{background:linear-gradient(135deg,#43c04a,#1b6e20);color:#fff}
 
-/* Dados e botões nunca encolhem */
-.board .centro #dados,
-.board .centro #botoes {
-  flex: 0 0 auto;
-}
+.carta.onus{background:linear-gradient(160deg,#fff1f1,#f7c9c9);border-color:#d62d2d;color:#4a0d0d;box-shadow:0 0 30px #ff5252cc}
+.carta.onus #mt{color:#b71c1c}
+.carta.onus #mbtn button{background:linear-gradient(135deg,#e53935,#8a1c1c);color:#fff}
+
+/* linhas do histórico */
+.lg-bonus{background:#43c04a22}
+.lg-onus{background:#ff525222}
