@@ -5,6 +5,19 @@ window.tocar = window.tocar || function () {};
 const socket = io();
 let salaAtual = null;
 
+// ===== SESSÃO ONLINE: guardar a sala atual =====
+// (o servidor emite 'salaCriada' quando você cria uma sala,
+//  e 'entrouSala' quando você entra numa sala existente)
+socket.on('salaCriada', cod => {
+  salaAtual = cod;
+  salvarSessao();
+});
+
+socket.on('entrouSala', cod => {
+  salaAtual = cod;
+  salvarSessao();
+});
+
 // ===== ARMAZENAMENTO SEGURO (nunca lança erro, mesmo cheio/bloqueado) =====
 const store = {
   get(k, padrao = null) {
@@ -666,6 +679,7 @@ function ui(){
     return `<div class="lg${classe}" style="border-color:${cor}">${t}</div>`;
   }).join('');
       
+  
   let h;
   if (MODO === 'online') {
     h = G.p.length > 0 && G.p[G.cur].id === socket.id && !G.busy;
@@ -673,10 +687,64 @@ function ui(){
     h = !G.p[G.cur].ai && !G.busy;
   }
 
-  $('#bRoll').disabled = !(h && (!G.rolled || G.duplas>0));
+    $('#bRoll').disabled = !(h && (!G.rolled || G.duplas>0));
   $('#bEnd').disabled = !(h && G.rolled && G.duplas===0);
   $('#bMort').disabled = !h; $('#bTrade').disabled = !h; $('#bBuild').disabled = !h;
+
+  // ♿ Atualiza o ranking mobile (se a função já estiver carregada)
+  if (typeof atualizarRankingMobile === 'function') atualizarRankingMobile();
 }
+
+// ===== RANKING MOBILE (BOTTOM SHEET) =====
+function abrirRanking(){
+  document.getElementById('modalRanking').classList.add('aberto');
+  document.body.style.overflow = 'hidden';
+}
+function fecharRanking(){
+  document.getElementById('modalRanking').classList.remove('aberto');
+  document.body.style.overflow = '';
+}
+
+function atualizarRankingMobile(){
+  const el = document.getElementById('rankMobile');
+  if (!el) return;
+
+  // Mesma lógica do ranking da aside
+  el.innerHTML = G.p.map((p,i)=>({p,i,v:patrimonio(p,i)}))
+    .sort((a,b)=>b.v-a.v)
+    .map((o,k)=>`
+      <div class="rk ${o.i===G.cur?'vez':''} ${o.p.out?'out':''}">
+        <span class="pos">${['🥇','🥈','🥉'][k]||k+1}</span>
+        <i class="dot" style="background:${o.p.cor}">${o.i+1}</i>
+        <div class="inf">
+          <b>${o.p.name}${o.p.free?' 🔑':''}${o.p.jail?' 🔒':''}${o.p.ferias?' 🏖️':''}${o.p.offline?' 🔌':''}${o.i===G.cur?' ◄':''}</b>
+          <small style="color:#ffb74d">▼ Perdas: ${R(perdasDe(o.p))}</small>
+          <small style="color:#56B4E9">▲ Ganhos: ${R(ganhosDe(o.p))}</small>
+        </div>
+        <div class="tot">
+          <span class="saldo${o.p.money<0?' neg':''}">💰 ${R(o.p.money)}</span>
+          <small>Patrimônio: ${R(o.v)}</small>
+        </div>
+      </div>`).join('');
+
+  // Histórico
+  const log = document.getElementById('logMobile');
+  if (log) {
+    log.innerHTML = G.historico.slice(0, 40).map(t => {
+      const jogador = G.p.find(x => t.includes(x.name));
+      let cor = jogador ? jogador.cor : '#00e5ff';
+      let classe = '';
+      if (t.startsWith('🍀'))      { cor = '#43c04a'; classe = ' lg-bonus'; }
+      else if (t.startsWith('💸')) { cor = '#ff5252'; classe = ' lg-onus'; }
+      return `<div class="lg${classe}" style="border-color:${cor}">${t}</div>`;
+    }).join('');
+  }
+
+  // Badge com número de jogadores vivos
+  const badge = document.getElementById('badgeVivos');
+  if (badge) badge.textContent = G.p.filter(x=>!x.out).length;
+}
+
 
 function addLog(txt) { 
   G.historico.unshift(txt); 
@@ -1643,6 +1711,126 @@ function entrarNaSala(codigo) {
 
 socket.on('cancelarTimer', () => {
     $('#timerTurno').style.display = 'none';
+});
+
+// ============================================================
+// ===== CHAT DO LOBBY (ONLINE) =====
+// ============================================================
+function addChatMsg({ nome, cor, texto }) {
+  const box = document.getElementById('chatMsgs');
+  if (!box) return;
+  const div = document.createElement('div');
+  div.className = 'chat-msg';
+  div.innerHTML = `<b style="color:${cor || '#7fdcff'}">${esc(nome)}:</b> ${esc(texto)}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;   // rola para a última msg
+}
+
+function enviarChat() {
+  const inp = document.getElementById('chatInput');
+  if (!inp) return;
+  const texto = inp.value.trim();
+  if (!texto) return;
+  socket.emit('chatLobby', { codigo: salaAtual, texto });
+  inp.value = '';
+  inp.focus();
+}
+
+// Enter no input envia a mensagem (desktop e mobile)
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = document.getElementById('chatInput');
+  if (inp) {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); enviarChat(); }
+    });
+  }
+});
+
+// Recebe mensagens do servidor
+socket.on('chatLobby', m => addChatMsg(m));
+socket.on('chatHistorico', lista => {
+  const box = document.getElementById('chatMsgs');
+  if (box) box.innerHTML = '';
+  (lista || []).forEach(addChatMsg);
+});
+
+// ============================================================
+// ===== RANKING MOBILE (BOTTOM SHEET) =====
+// ============================================================
+function abrirRanking(){
+  const m = document.getElementById('modalRanking');
+  if (m) m.classList.add('aberto');
+  document.body.style.overflow = 'hidden';
+}
+function fecharRanking(){
+  const m = document.getElementById('modalRanking');
+  if (m) m.classList.remove('aberto');
+  document.body.style.overflow = '';
+}
+
+function atualizarRankingMobile(){
+  const el = document.getElementById('rankMobile');
+  if (!el) return;
+
+  el.innerHTML = G.p.map((p,i)=>({p,i,v:patrimonio(p,i)}))
+    .sort((a,b)=>b.v-a.v)
+    .map((o,k)=>`
+      <div class="rk ${o.i===G.cur?'vez':''} ${o.p.out?'out':''}">
+        <span class="pos">${['🥇','🥈','🥉'][k]||k+1}</span>
+        <i class="dot" style="background:${o.p.cor}">${o.i+1}</i>
+        <div class="inf">
+          <b>${o.p.name}${o.p.free?' 🔑':''}${o.p.jail?' 🔒':''}${o.p.ferias?' 🏖️':''}${o.p.offline?' 🔌':''}${o.i===G.cur?' ◄':''}</b>
+          <small style="color:#ffb74d">▼ Perdas: ${R(perdasDe(o.p))}</small>
+          <small style="color:#56B4E9">▲ Ganhos: ${R(ganhosDe(o.p))}</small>
+        </div>
+        <div class="tot">
+          <span class="saldo${o.p.money<0?' neg':''}">💰 ${R(o.p.money)}</span>
+          <small>Patrimônio: ${R(o.v)}</small>
+        </div>
+      </div>`).join('');
+
+  const log = document.getElementById('logMobile');
+  if (log) {
+    log.innerHTML = G.historico.slice(0, 40).map(t => {
+      const jogador = G.p.find(x => t.includes(x.name));
+      let cor = jogador ? jogador.cor : '#00e5ff';
+      let classe = '';
+      if (t.startsWith('🍀'))      { cor = '#43c04a'; classe = ' lg-bonus'; }
+      else if (t.startsWith('💸')) { cor = '#ff5252'; classe = ' lg-onus'; }
+      return `<div class="lg${classe}" style="border-color:${cor}">${t}</div>`;
+    }).join('');
+  }
+
+  const badge = document.getElementById('badgeVivos');
+  if (badge) badge.textContent = G.p.filter(x=>!x.out).length;
+}
+
+function enviarChat() {
+  const inp = document.getElementById('chatInput');
+  if (!inp) return;
+  const texto = inp.value.trim();
+  if (!texto) return;
+  socket.emit('chatLobby', { codigo: salaAtual, texto });
+  inp.value = '';
+  inp.focus();
+}
+
+// Enter no input envia a mensagem
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = document.getElementById('chatInput');
+  if (inp) {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); enviarChat(); }
+    });
+  }
+});
+
+// Recebe mensagens do servidor
+socket.on('chatLobby', m => addChatMsg(m));
+socket.on('chatHistorico', lista => {
+  const box = document.getElementById('chatMsgs');
+  if (box) box.innerHTML = '';
+  (lista || []).forEach(addChatMsg);
 });
 
 // ===== RECONEXÃO =====

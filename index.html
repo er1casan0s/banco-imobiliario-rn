@@ -83,8 +83,9 @@
     <div id="chatMsgs" role="log" aria-live="polite"
          style="height:140px; overflow-y:auto; background:#ffffff11; border-radius:10px; padding:8px; font-size:14px;"></div>
     <div style="display:flex; gap:6px; margin-top:6px;">
-      <input id="chatInput" maxlength="200" placeholder="Digite uma mensagem..." autocomplete="off"
-             style="flex:1; background:#0a1f4d; color:#fff; border:1px solid #00e5ff66;">
+     <input id="chatInput" maxlength="200" placeholder="diga oi" autocomplete="off"
+       enterkeyhint="send"
+       style="flex:1; background:#0a1f4d; color:#fff; border:1px solid #00e5ff66;">
       <button onclick="enviarChat()" style="margin:0;">Enviar</button>
     </div>
   </div>
@@ -118,6 +119,7 @@
   </aside>
 </div>
 
+
 <!-- MODAL DE CARTAS E AVISOS -->
 <div id="modal" hidden role="dialog" aria-live="true">
   <div class="carta">
@@ -131,6 +133,24 @@
   </a>
 </div>
 
+<!-- BOTÃO FLUTUANTE DE RANKING (só no mobile) -->
+<button id="btnRankingFlutuante" onclick="abrirRanking()"
+        title="Ver Ranking e Histórico" aria-label="Ver Ranking e Histórico">
+  🏆<span class="badge" id="badgeVivos">0</span>
+</button>
+
+<!-- MODAL DESLIZANTE DE RANKING (só no mobile) -->
+<div id="modalRanking" onclick="if(event.target===this) fecharRanking()">
+  <div class="sheet">
+    <h3>🏆 Ranking <button class="fechar" onclick="fecharRanking()" aria-label="Fechar">✕</button></h3>
+    <div id="rankMobile"></div>
+    <h3>📜 Histórico</h3>
+    <div id="logMobile" role="log" aria-live="polite"></div>
+    <button onclick="sairDoJogo()" style="width:100%; margin-top:15px;
+            background:linear-gradient(135deg,#d62d2d,#8a1c1c);
+            color:#fff; border:1px solid #ff8888;">🚪 Sair da Partida</button>
+  </div>
+</div>
 
 <footer class="rodape" style="margin-top:30px;">
   ES@2026 - Banco Imobiliário RN - Jogos Educacionais<br>
