@@ -466,13 +466,17 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
         }
 
         const j = sala.jogadores[sala.vezDe];
-        if (j.id !== socket.id) return; // só o jogador da vez pode comprar
+        if (j.id !== socket.id) return;
         const casa = T[j.pos];
 
         if (sala.donos[j.pos] === -1 && j.money >= casa.p) {
             perder(j, casa.p);
             sala.donos[j.pos] = sala.vezDe;
             msg(codigo, `🏠 ${j.name} comprou ${casa.n} por R$ ${casa.p.toLocaleString('pt-BR')}.`);
+
+            // 🟢 AQUI: Avisa todos os clientes para animar
+            io.to(codigo).emit('animarCompra', { pos: j.pos, cor: j.cor });
+
         } else {
             msg(codigo, `❌ ${j.name} não tinha dinheiro para comprar ${casa.n}.`);
         }
@@ -544,11 +548,14 @@ socket.on('enviarLance', ({ codigo, valor }) => {
     if (sala.leilao.lancesEnviados.length >= ativos.length) {
         sala.leilao.ativo = false;
         
-        if (sala.leilao.vencedorIdx !== -1 && sala.leilao.maiorLance > 0) {
+          if (sala.leilao.vencedorIdx !== -1 && sala.leilao.maiorLance > 0) {
             const vencedor = sala.jogadores[sala.leilao.vencedorIdx];
             perder(vencedor, sala.leilao.maiorLance);
             sala.donos[sala.leilao.posCasa] = sala.leilao.vencedorIdx;
             msg(codigo, `🏆 ${vencedor.name} ganhou o leilão de ${T[sala.leilao.posCasa].n} por R$ ${sala.leilao.maiorLance.toLocaleString('pt-BR')}!`);
+
+            // 🟢 AQUI: Avisa todos os clientes para animar
+            io.to(codigo).emit('animarCompra', { pos: sala.leilao.posCasa, cor: vencedor.cor });
         } else {
             msg(codigo, `🔨 O leilão de ${T[sala.leilao.posCasa].n} terminou sem lances.`);
         }
@@ -562,6 +569,12 @@ socket.on('enviarLance', ({ codigo, valor }) => {
         io.to(codigo).emit('fimLeilao');
     }
 });
+
+// ===== OUVINTE DE ANIMAÇÃO ONLINE =====
+socket.on('animarCompra', ({ pos, cor }) => {
+  animarCompra(pos, cor);
+});
+
 
 socket.on('acaoCarta', ({ codigo, tipo, v, txt }) => {   // 🆕 recebe txt
     const sala = salas[codigo]; if (!sala) return;

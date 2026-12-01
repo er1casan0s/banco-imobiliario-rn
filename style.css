@@ -338,3 +338,31 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
   aside{display:none!important}
   #btnRankingFlutuante{display:flex!important}
 }
+
+/* ============================================================
+   ANIMAÇÃO DE COMPRA DA PROPRIEDADE
+   ============================================================ */
+@keyframes pularEBrilhar {
+  0% {
+    transform: scale(1);
+    box-shadow: inset 0 0 0 0px var(--cor-brilho);
+  }
+  30% {
+    transform: scale(1.2);
+    box-shadow: inset 0 0 40px 5px var(--cor-brilho), 0 0 30px var(--cor-brilho);
+    z-index: 10;
+  }
+  60% {
+    transform: scale(1.1);
+    box-shadow: inset 0 0 20px 2px var(--cor-brilho), 0 0 15px var(--cor-brilho);
+    z-index: 10;
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: inset 0 0 0 0px transparent;
+  }
+}
+
+.cell.comprada {
+  animation: pularEBrilhar 1s ease-in-out;
+}

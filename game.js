@@ -695,6 +695,30 @@ function ui(){
   if (typeof atualizarRankingMobile === 'function') atualizarRankingMobile();
 }
 
+// ===== ANIMAÇÃO DE COMPRA =====
+function animarCompra(pos, corJogador) {
+  const el = document.getElementById('c' + pos);
+  if (!el) return;
+
+  // Define a cor do jogador como a cor do brilho
+  el.style.setProperty('--cor-brilho', corJogador);
+
+  // Adiciona a classe que dispara a animação
+  el.classList.add('comprada');
+
+  // Toca um som de "moeda" ou "compra" (se você tiver)
+  if (typeof tocar === 'function') {
+    try { tocar('compra'); } catch (e) {}
+  }
+
+  // Remove a classe após 1 segundo (para poder ser animada de novo no futuro)
+  setTimeout(() => {
+    el.classList.remove('comprada');
+    // Limpa a variável da cor para não afetar outras animações
+    el.style.removeProperty('--cor-brilho');
+  }, 1100);
+}
+
 // ===== RANKING MOBILE (BOTTOM SHEET) =====
 function abrirRanking(){
   document.getElementById('modalRanking').classList.add('aberto');
@@ -974,6 +998,7 @@ async function iniciarLeilao(posCasa, quemIniciou) {
     
     addLog(`🏆 ${vencedor.name} ganhou o leilão de ${casa.n} por ${R(maiorLance)}!`);
     await ask('🏆 Leilão Encerrado', `Parabéns, <b>${vencedor.name}</b>! Você comprou <b>${casa.n}</b> no leilão por <b>${R(maiorLance)}</b>.`);
+    animarCompra(posCasa,vencedor.cor);
   } else {
     addLog(`🔨 O leilão de ${casa.n} terminou sem lances. A casa continua com o banco.`);
     await ask('Leilão encerrado', `Ninguém deu lance para <b>${casa.n}</b>. A propriedade volta para o banco.`, ['OK']);
@@ -1025,6 +1050,7 @@ async function land(p){
           totalGasto[p.name] += c.p; 
           G.own[i] = me; 
           addLog(`${p.name} comprou ${c.n} por ${R(c.p)}`);
+          animarCompra(i,P.cor);
           tocar('compra'); // 🔊
           ui();
       } else {
