@@ -236,9 +236,15 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
   font-size:12px;letter-spacing:1.5px;color:#7fdcff;text-shadow:0 0 6px #00e5ff66;
   border-top:1px solid #00e5ff33;margin-top:10px}
 
-  /* ===== BOTÃO FLUTUANTE DE RANKING (MOBILE) ===== */
+  
+  
+  /* ============================================================
+   RANKING MOBILE — BOTÃO FLUTUANTE + BOTTOM SHEET
+   ============================================================ */
+
+/* Botão flutuante: escondido no desktop, aparece só no mobile */
 #btnRankingFlutuante{
-  display:none;                      /* desktop esconde */
+  display:none;
   position:fixed;
   bottom:18px;
   right:18px;
@@ -258,14 +264,19 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 }
 #btnRankingFlutuante:hover{transform:scale(1.08)}
 #btnRankingFlutuante .badge{
-  position:absolute;top:-4px;right:-4px;
-  background:#f2c500;color:#10244d;
-  font-size:11px;font-weight:800;
-  border-radius:10px;padding:1px 6px;
+  position:absolute;
+  top:-4px;
+  right:-4px;
+  background:#f2c500;
+  color:#10244d;
+  font-size:11px;
+  font-weight:800;
+  border-radius:10px;
+  padding:1px 6px;
   border:1px solid #fff;
 }
 
-/* ===== MODAL DESLIZANTE (BOTTOM SHEET) ===== */
+/* Modal deslizante (bottom sheet): escondido por padrão */
 #modalRanking{
   display:none;
   position:fixed;
@@ -276,7 +287,7 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
   justify-content:center;
   animation:rankFadeIn .2s ease-out;
 }
-#modalRanking.aberto{display:flex}
+#modalRanking.aberto{display:flex}   /* ← ESSA LINHA FAZ O MODAL APARECER */
 @keyframes rankFadeIn{from{opacity:0}to{opacity:1}}
 
 #modalRanking .sheet{
@@ -297,7 +308,8 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 #modalRanking .sheet::before{
   content:"";
   display:block;
-  width:48px;height:5px;
+  width:48px;
+  height:5px;
   background:#7fdcff88;
   border-radius:3px;
   margin:0 auto 12px;
@@ -327,7 +339,7 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
   padding-right:4px;
 }
 
-/* ===== MOBILE: ESCONDE A ASIDE E MOSTRA O BOTÃO ===== */
+/* No mobile: esconde a aside e mostra o botão flutuante */
 @media (max-width:600px){
   aside{display:none!important}
   #btnRankingFlutuante{display:flex!important}
