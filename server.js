@@ -62,7 +62,11 @@ const T = [
 ];
 
 
-const FIANCA = 200000;
+const FIANCA = 200000;   // 1ª rodada presa
+const FIANCA_2 = 50000;  // 2ª rodada presa
+const fiancaDe = j => j.jail === 2 ? FIANCA : FIANCA_2;
+// empresas (cartas pretas): quem tem todas cobra o dobro
+const temTodasEmpresas = (sala, dono) => T.every((c, i) => c.t !== 'c' || sala.donos[i] === dono);
 const timersPrisao = {};   // fora do objeto da sala (não vai para o cliente)
 
 // aplica a escolha do jogador preso (ou 'ficar' se o tempo acabar)
@@ -76,9 +80,10 @@ function resolverPrisao(sala, cod, escolha) {
     if (escolha === 'habeas' && j.free > 0) {
         j.free--; j.jail = 0;
         msg(cod, `🔑 ${j.name} usou o Habeas Corpus e saiu da prisão.`);
-    } else if (escolha === 'fianca' && j.money >= FIANCA) {
-        perder(j, FIANCA); j.jail = 0;
-        msg(cod, `💰 ${j.name} pagou fiança de R$ ${FIANCA.toLocaleString('pt-BR')} e saiu da prisão.`);
+    } else if (escolha === 'fianca' && j.money >= fiancaDe(j)) {
+        const valor = fiancaDe(j);
+        perder(j, valor); j.jail = 0;
+        msg(cod, `💰 ${j.name} pagou fiança de R$ ${valor.toLocaleString('pt-BR')} e saiu da prisão.`);
     } else if (j.jail === 2) {      // 1ª rodada: ficou preso, perde a vez
         j.jail = 1;
         msg(cod, `🔒 ${j.name} ficou preso e perde a vez.`);
@@ -86,9 +91,9 @@ function resolverPrisao(sala, cod, escolha) {
         io.to(cod).emit('atualizarJogo', sala);
         return;
     } else {                        // 2ª rodada: paga R$ 50.000 e joga
-        perder(j, Math.min(50000, Math.max(0, j.money)));
+        perder(j, Math.min(FIANCA_2, Math.max(0, j.money)));
         j.jail = 0;
-        msg(cod, `🔓 ${j.name} pagou R$ 50.000 e saiu da prisão.`);
+        msg(cod, `🔓 ${j.name} pagou fiança de R$ ${FIANCA_2.toLocaleString('pt-BR')} e saiu da prisão.`);
     }
     // saiu: joga a vez normalmente
     io.to(j.id).emit('iniciarTimer', { tipo: 'rolar', tempo: TIMEOUT_ROLAR });
@@ -125,9 +130,10 @@ function proxVez(sala, cod) {
         if (j.jail > 0) {
             // 🔒 preso: o jogador escolhe (Habeas Corpus / fiança / ficar preso)
             timersPrisao[cod] = setTimeout(() => resolverPrisao(sala, cod, 'ficar'), TIMEOUT_DECIDIR);
-            io.to(j.id).emit('decidirPrisao', { fianca: FIANCA, podeFianca: j.money >= FIANCA, habeas: j.free, rodada: j.jail });
+            const valorFianca = fiancaDe(j);
+            io.to(j.id).emit('decidirPrisao', { fianca: valorFianca, podeFianca: j.money >= valorFianca, habeas: j.free, rodada: j.jail });
             io.to(j.id).emit('iniciarTimer', { tipo: 'decidir', tempo: TIMEOUT_DECIDIR });
-            msg(cod, `🔒 ${j.name} está preso e vai decidir: fiança (R$ ${FIANCA.toLocaleString('pt-BR')})${j.free > 0 ? ' ou Habeas Corpus' : ''}.`);
+            msg(cod, `🔒 ${j.name} está preso e vai decidir: fiança (R$ ${valorFianca.toLocaleString('pt-BR')})${j.free > 0 ? ' ou Habeas Corpus' : ''}.`);
             return;
         }
         // Quando ele finalmente escolhe o jogador que vai jogar (chega no return final):
@@ -409,7 +415,7 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
                     });
                 }, TIMEOUT_DECIDIR);
             } else if (dono !== sala.vezDe && !sala.mort[j.pos]) {
-                let aluguelBase = casa.t === 'c' ? 80000 * total : aluguelProp(casa, sala.casas[j.pos], sala.hotel[j.pos]);
+                let aluguelBase = casa.t === 'c' ? (temTodasEmpresas(sala, dono) ? 160000 : 80000) * total : aluguelProp(casa, sala.casas[j.pos], sala.hotel[j.pos]);
                 perder(j, aluguelBase);
                 ganhar(sala.jogadores[dono], aluguelBase);
                 acaoMsg = `Aluguel de R$ ${aluguelBase.toLocaleString('pt-BR')} pago a ${sala.jogadores[dono].name}`;
