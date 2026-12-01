@@ -62,6 +62,40 @@ const T = [
 ];
 
 
+const FIANCA = 200000;
+const timersPrisao = {};   // fora do objeto da sala (não vai para o cliente)
+
+// aplica a escolha do jogador preso (ou 'ficar' se o tempo acabar)
+function resolverPrisao(sala, cod, escolha) {
+    if (!timersPrisao[cod]) return;
+    clearTimeout(timersPrisao[cod]); delete timersPrisao[cod];
+    const j = sala.jogadores[sala.vezDe];
+    if (!j || j.jail <= 0) return;
+    io.to(j.id).emit('fecharPrisao');
+
+    if (escolha === 'habeas' && j.free > 0) {
+        j.free--; j.jail = 0;
+        msg(cod, `🔑 ${j.name} usou o Habeas Corpus e saiu da prisão.`);
+    } else if (escolha === 'fianca' && j.money >= FIANCA) {
+        perder(j, FIANCA); j.jail = 0;
+        msg(cod, `💰 ${j.name} pagou fiança de R$ ${FIANCA.toLocaleString('pt-BR')} e saiu da prisão.`);
+    } else if (j.jail === 2) {      // 1ª rodada: ficou preso, perde a vez
+        j.jail = 1;
+        msg(cod, `🔒 ${j.name} ficou preso e perde a vez.`);
+        proxVez(sala, cod);
+        io.to(cod).emit('atualizarJogo', sala);
+        return;
+    } else {                        // 2ª rodada: paga R$ 50.000 e joga
+        perder(j, Math.min(50000, Math.max(0, j.money)));
+        j.jail = 0;
+        msg(cod, `🔓 ${j.name} pagou R$ 50.000 e saiu da prisão.`);
+    }
+    // saiu: joga a vez normalmente
+    io.to(j.id).emit('iniciarTimer', { tipo: 'rolar', tempo: TIMEOUT_ROLAR });
+    iniciarTimerTurno(sala, cod);
+    io.to(cod).emit('atualizarJogo', sala);
+}
+
 // passa a vez para o próximo jogador que ainda está na partida
 // (quem está de férias ou preso perde a vez, como no modo offline)
 function proxVez(sala, cod) {
@@ -76,24 +110,16 @@ function proxVez(sala, cod) {
             continue;
         }
         if (j.jail > 0) {
-            if (j.free > 0) { // usa o Habeas Corpus
-                j.free--; j.jail = 0;
-                msg(cod, `🔑 ${j.name} usou o Habeas Corpus e saiu da prisão.`);
-                return;
-            }
-            if (j.jail === 2) { // 1ª rodada preso: perde a vez
-                j.jail = 1;
-                msg(cod, `🔒 ${j.name} está preso e perde a vez.`);
-                continue;
-            }
-            // 2ª rodada: paga R$ 50.000 e sai, jogando normalmente
-            perder(j, Math.min(50000, Math.max(0, j.money)));
-            j.jail = 0;
-            msg(cod, `🔓 ${j.name} pagou R$ 50.000 e saiu da prisão.`);
+            // 🔒 preso: o jogador escolhe (Habeas Corpus / fiança / ficar preso)
+            timersPrisao[cod] = setTimeout(() => resolverPrisao(sala, cod, 'ficar'), TIMEOUT_DECIDIR);
+            io.to(j.id).emit('decidirPrisao', { fianca: FIANCA, podeFianca: j.money >= FIANCA, habeas: j.free, rodada: j.jail });
+            io.to(j.id).emit('iniciarTimer', { tipo: 'decidir', tempo: TIMEOUT_DECIDIR });
+            msg(cod, `🔒 ${j.name} está preso e vai decidir: fiança (R$ ${FIANCA.toLocaleString('pt-BR')})${j.free > 0 ? ' ou Habeas Corpus' : ''}.`);
             return;
         }
         // Quando ele finalmente escolhe o jogador que vai jogar (chega no return final):
     io.to(sala.jogadores[sala.vezDe].id).emit('iniciarTimer', { tipo: 'rolar', tempo: TIMEOUT_ROLAR });
+        iniciarTimerTurno(sala, cod);   // ⏰ rola sozinho se o tempo acabar
         return;
     }
 }
@@ -274,7 +300,13 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
     });
 
     socket.on('iniciarJogo', (codigo) => {
-        if (salas[codigo]) { salas[codigo].estado = 'jogando'; io.to(codigo).emit('atualizarJogo', salas[codigo]); }
+        if (salas[codigo]) {
+            salas[codigo].estado = 'jogando';
+            io.to(codigo).emit('atualizarJogo', salas[codigo]);
+            const p1 = salas[codigo].jogadores[salas[codigo].vezDe];
+            if (p1) io.to(p1.id).emit('iniciarTimer', { tipo: 'rolar', tempo: TIMEOUT_ROLAR });
+            iniciarTimerTurno(salas[codigo], codigo);
+        }
     });
 
     socket.on('rolarDados', async (codigo) => {
@@ -282,9 +314,11 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
         if (!sala || sala.estado !== 'jogando') return;
         const j = sala.jogadores[sala.vezDe];
         if (j.id !== socket.id) return; // só o jogador da vez pode rolar
+        if (timersPrisao[codigo]) return; // ainda decidindo a prisão
 
         // Cancela o timer se o jogador rolou manualmente
          if (sala.timerTurno) { clearTimeout(sala.timerTurno); sala.timerTurno = null; }
+        io.to(codigo).emit('cancelarTimer');
 
         const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6), total = a + b;
         const posIni = j.pos;
@@ -578,6 +612,12 @@ socket.on('acaoCarta', ({ codigo, tipo, v, txt }) => {   // 🆕 recebe txt
         }
 
         io.to(codigo).emit('atualizarJogo', sala);
+    });
+
+    socket.on('escolhaPrisao', ({ codigo, escolha }) => {
+        const sala = salas[codigo]; if (!sala) return;
+        if (sala.jogadores[sala.vezDe].id !== socket.id) return;
+        resolverPrisao(sala, codigo, escolha);
     });
 
     socket.on('pagarFianca', async (codigo) => {

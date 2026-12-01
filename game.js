@@ -385,6 +385,48 @@ const TEMA_CARTA = {
 };
 
 let AC; let MODO = 'ia', NOME = '';
+// ===== PRISÃO =====
+const FIANCA = 200000;
+async function prenderLocal(p, motivo){
+  p.pos = 10; p.jail = 2;
+  addLog(`🚓 ${p.name} foi preso! ${motivo} (Fiança: ${R(FIANCA)})`);
+  ui();
+  tocar('preso');
+  await avisoLocal('preso', p);
+  await ask(`🚓 ${esc(p.name)} foi preso!`,
+    `${motivo}<br><br>Para sair: pagar fiança de <b>${R(FIANCA)}</b> ou usar uma carta de <b>Habeas Corpus</b>.`, ['OK']);
+}
+
+// IA: depois de rolar, constrói casas/hotéis nos grupos completos se tiver dinheiro
+async function iaConstruir(p){
+  const me = G.cur;
+  const RESERVA = 150000;               // caixa mínimo que a IA mantém
+  let construiu = 0;
+  for(let guarda = 0; guarda < 20; guarda++){
+    const nivel = i => G.hotel[i] ? 5 : G.casas[i];
+    const candidatas = T.map((c,i)=>i).filter(i => {
+      const c = T[i];
+      if(c.t !== 'p' || G.own[i] !== me || G.hotel[i] || G.mort[i]) return false;
+      const grupo = T.map((x,k)=>k).filter(k => T[k].t==='p' && T[k].g===c.g);
+      if(!grupo.every(k => G.own[k] === me && !G.mort[k])) return false;      // grupo completo e sem hipoteca
+      const min = Math.min(...grupo.map(nivel));
+      if(nivel(i) > min) return false;                                         // construção uniforme
+      return p.money - CUSTO_CASA[c.g] >= RESERVA;
+    });
+    if(!candidatas.length) break;
+    candidatas.sort((a,b) => CUSTO_CASA[T[b].g] - CUSTO_CASA[T[a].g]);        // prioriza grupos mais caros (aluguel maior)
+    const pos = candidatas[0], custo = CUSTO_CASA[T[pos].g];
+    p.money -= custo; totalGasto[p.name] += custo;
+    if(G.casas[pos] < 4) G.casas[pos]++; else { G.casas[pos] = 0; G.hotel[pos] = true; }
+    addLog(`🏠 ${p.name} construiu ${G.hotel[pos] ? 'um hotel' : 'uma casa'} em ${T[pos].n} (${R(custo)})`);
+    tocar('compra');
+    construiu++;
+    ui();
+    await sleep(600);
+  }
+  return construiu;
+}
+
 let G = {p:[], own:[], mort:[], casas:[], hotel:[], cur:0, roll:0, rolled:false, busy:false, duplas:0, historico:[]};
 let totalGasto = {}; let totalGanho = {};
 
@@ -464,7 +506,8 @@ function montaTabuleiro(){
       <button id="bTrade" onclick="negociar()">🤝 Negociar</button>
       <button id="bBuild" onclick="construir()">🏠 Construir</button>
       <button id="bEnd"   onclick="fim()">⏭ Encerrar vez</button>
-    </div>`;
+    </div>
+    <div id="timerTurno" style="position:relative;z-index:1;flex:0 0 auto;font-size:2.4cqw;font-weight:bold;color:#f2c500;text-shadow:0 0 1cqw #000;display:none"></div>`;
   $('#board').appendChild(centro);
 
   T.forEach((c,i)=>{
@@ -592,21 +635,59 @@ async function turno(){
   ui();
 
   if(p.ferias){ p.ferias--; addLog(`${p.name} está de férias.`); return fim(true); }
+
   if(p.jail){
-    if(p.free>0 && (p.ai || (await ask('Você está preso','Usar Habeas Corpus?',['Usar','Não']))===0)){ p.free--; p.jail=0; addLog(`${p.name} saiu da prisão.`); }
-    else if(p.jail===2){ p.jail=1; return fim(true); }
-    else { pay(p,50000); p.jail=0; }
+    const temHabeas = p.free > 0;
+    const podeFianca = p.money >= FIANCA;
+    let escolha;
+
+    if(p.ai){
+      if(temHabeas) escolha = 'habeas';
+      else if(p.money - FIANCA >= 400000) escolha = 'fianca';
+      else escolha = 'ficar';
+    } else {
+      const botoes = [], acoes = [];
+      if(temHabeas){ botoes.push(`🔑 Usar Habeas Corpus (${p.free})`); acoes.push('habeas'); }
+      if(podeFianca){ botoes.push(`💰 Pagar fiança (${R(FIANCA)})`); acoes.push('fianca'); }
+      botoes.push('🔒 Ficar preso'); acoes.push('ficar');
+      const r = await ask(`🔒 ${esc(p.name)} está preso`,
+        `Saldo: <b>${R(p.money)}</b><br>Fiança: <b>${R(FIANCA)}</b>${podeFianca ? '' : ' <small>(saldo insuficiente)</small>'}<br>` +
+        `Habeas Corpus: <b>${p.free}</b><br><small>${p.jail===2 ? 'Se ficar, perde esta vez.' : 'Se ficar, paga R$ 50.000 e joga normalmente.'}</small>`,
+        botoes);
+      escolha = acoes[r];
+    }
+
+    if(escolha === 'habeas'){
+      p.free--; p.jail = 0;
+      addLog(`🔑 ${p.name} usou o Habeas Corpus e saiu da prisão.`);
+      ui(); tocar('carta');
+      await aviso('🔑', `${esc(p.name)} usou o Habeas Corpus`, 'Saiu da prisão.', '#43a047');
+    } else if(escolha === 'fianca'){
+      pay(p, FIANCA); totalGasto[p.name] += FIANCA; p.jail = 0;
+      addLog(`💰 ${p.name} pagou fiança de ${R(FIANCA)} e saiu da prisão.`);
+      ui();
+      await aviso('💰', `${esc(p.name)} pagou a fiança`, `− ${R(FIANCA)}`, '#43a047');
+    } else if(p.jail === 2){
+      p.jail = 1;
+      addLog(`🔒 ${p.name} ficou preso e perdeu a vez.`);
+      if(p.ai) await aviso('🔒', `${esc(p.name)} continua preso`, 'Perdeu a vez.', '#d62d2d');
+      return fim(true);
+    } else {
+      pay(p, 50000); totalGasto[p.name] += 50000; p.jail = 0;
+      addLog(`🔓 ${p.name} pagou R$ 50.000 e saiu da prisão.`);
+    }
   }
-   G.busy=false; ui();
-  
-  if(p.ai){ 
-      await sleep(800); 
-      await rolar(); 
-      await sleep(700); 
-      fim(); 
+  G.busy=false; ui();
+
+  if(p.ai){
+      await sleep(800);
+      await rolar();
+      await sleep(400);
+      if(!p.out) await iaConstruir(p);   // 🟢 IA constrói se completou grupos e tem dinheiro
+      await sleep(500);
+      fim();
   } else {
-      // 🟢 INICIA O TIMER LOCAL QUANDO É A VEZ DO HUMANO
-      iniciarTimerOffline(60000); // 60 segundos
+      iniciarTimerOffline(60000); // 60 segundos para o humano rolar
   }
 }
 
@@ -839,11 +920,7 @@ async function land(p){
       await avisoLocal('restituicao', p, 150000);
   } 
   else if(c.t==='ca'){ 
-      p.pos=10; 
-      p.jail=2; 
-      addLog(`${p.name} foi preso!`);
-      ui(); 
-      await avisoLocal('preso', p);
+      await prenderLocal(p, 'Caiu no Camburão.');
   } 
   else if(c.t==='s'){ 
       await carta(p); 
@@ -872,7 +949,7 @@ async function carta(p){
   
   else if(tipo === 'all'){ G.p.filter(x => x!==p && !x.out).forEach(o => { o.money -= v; totalGasto[o.name]+=v; p.money += v; totalGanho[p.name]+=v; }); addLog(`${p.name} recebeu de todos.`); }
   else if(tipo === 'each'){ G.p.filter(x => x!==p && !x.out).forEach(o => { o.money += v; totalGanho[o.name]+=v; p.money -= v; totalGasto[p.name]+=v; }); addLog(`${p.name} pagou a todos.`); }
-  else if(tipo === 'jail'){ p.pos=10; p.jail=2; addLog(`${p.name} foi preso pela fiscalização.`); ui(); await avisoLocal('preso', p); }
+  else if(tipo === 'jail'){ await prenderLocal(p, 'Foi preso pela fiscalização.'); }
   else if(tipo === 'bankrupt'){
     // perde metade do saldo atual
     const perdido = Math.max(0, Math.floor(p.money/2));
@@ -933,7 +1010,7 @@ async function carta(p){
     }
     ui();
   }
-  else if(tipo === 'free'){ p.free++; addLog(`${p.name} guardou um Habeas Corpus.`); }
+  else if(tipo === 'free'){ p.free++; addLog(`🔑 ${p.name} guardou um Habeas Corpus (total: ${p.free}).`); ui(); await aviso('🔑', `${esc(p.name)} ganhou um Habeas Corpus`, 'Vale uma saída da prisão.', '#43a047'); }
   else if(tipo === 'start'){ p.pos = 0; p.money += 200000; totalGanho[p.name] += 200000; addLog(`${p.name} voltou ao Início e recebeu 200k.`); ui(); await avisoLocal('salario', p, 200000); }
   ui();
 }
@@ -1286,6 +1363,28 @@ socket.on('resultadoDados', async (d) => {
     .then(() => socket.emit('acaoCarta', { codigo: salaAtual, tipo, v, txt })); // ← agora envia txt
 }
 });
+
+// ⏰ servidor mandou rolar automaticamente (tempo esgotado)
+socket.on('rolarAuto', () => {
+  if (MODO !== 'online') return;
+  $('#modal').hidden = true;
+  rolar();
+});
+
+// 🔒 online: é a minha vez e estou preso → escolher fiança / habeas / ficar
+socket.on('decidirPrisao', async ({ fianca, podeFianca, habeas, rodada }) => {
+  if (MODO !== 'online') return;
+  while (animando) await sleep(100);
+  const botoes = [], acoes = [];
+  if (habeas > 0) { botoes.push(`🔑 Usar Habeas Corpus (${habeas})`); acoes.push('habeas'); }
+  if (podeFianca) { botoes.push(`💰 Pagar fiança (${R(fianca)})`); acoes.push('fianca'); }
+  botoes.push('🔒 Ficar preso'); acoes.push('ficar');
+  const r = await ask('🔒 Você está preso',
+    `Fiança: <b>${R(fianca)}</b>${podeFianca ? '' : ' <small>(saldo insuficiente)</small>'}<br>Habeas Corpus: <b>${habeas}</b><br>` +
+    `<small>${rodada === 2 ? 'Se ficar, perde esta vez.' : 'Se ficar, paga R$ 50.000 e joga normalmente.'}</small>`, botoes);
+  socket.emit('escolhaPrisao', { codigo: salaAtual, escolha: acoes[r] });
+});
+socket.on('fecharPrisao', () => { $('#modal').hidden = true; });
 
 socket.on('iniciarTimer', ({ tipo, tempo }) => {
     const el = document.getElementById('timerTurno');
