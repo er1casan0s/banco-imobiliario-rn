@@ -1,8 +1,12 @@
+
+
 (function () {
-  const ler = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+ const ler = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const gravar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-  const cfg = Object.assign({ fs: 1, legivel: false, contraste: false, semAnim: false, tempo: 1 },
-                            JSON.parse(ler('a11y') || '{}'));
+   let salvo = {};
+  try { salvo = JSON.parse(ler('a11y') || '{}') || {}; } catch (e) {}
+  const cfg = Object.assign({ fs: 1, legivel: false, contraste: false, semAnim: false, tempo: 1 }, salvo);
+  
   window.A11Y = cfg;   // o game.js lê cfg.tempo
 
   function aplicar() {

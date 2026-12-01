@@ -38,8 +38,9 @@ const VOLUME_MUSICA  = 0.15;
 // ===============================================
 
 (function () {
-  const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const ler = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const gravar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
 
   // Os EFEITOS sempre tocam. Só a MÚSICA liga/desliga (a escolha fica salva no navegador).
   let musicaLigada = ler("musicaLigada") !== "0";
@@ -110,7 +111,7 @@ const VOLUME_MUSICA  = 0.15;
   }
   btn.onclick = () => {
     musicaLigada = !musicaLigada;
-    guardar("musicaLigada", musicaLigada ? "1" : "0");
+    gravar("musicaLigada", musicaLigada ? "1" : "0");
     if (musicaLigada) { tocando = false; iniciarMusica(); }
     else { musica.pause(); tocando = false; }
     atualizar();

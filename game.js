@@ -5,15 +5,31 @@ window.tocar = window.tocar || function () {};
 const socket = io();
 let salaAtual = null;
 
+// ===== ARMAZENAMENTO SEGURO (nunca lança erro, mesmo cheio/bloqueado) =====
+const store = {
+  get(k, padrao = null) {
+    try { const v = localStorage.getItem(k); return v === null ? padrao : v; }
+    catch (e) { return padrao; }
+  },
+  set(k, v) {
+    try { localStorage.setItem(k, v); return true; }
+    catch (e) { return false; }        // cheio, modo privado ou bloqueado
+  },
+  del(k) {
+    try { localStorage.removeItem(k); } catch (e) {}
+  }
+};
+
 const PID = (() => {
-  try {
-    let p = localStorage.getItem('pid');
-    if (!p) { p = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('pid', p); }
-    return p;
-  } catch (e) { return Math.random().toString(36).slice(2); }
+  let p = store.get('pid');
+  if (!p) {
+    p = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    store.set('pid', p);               // se falhar, o PID vale só nesta aba
+  }
+  return p;
 })();
-const salvarSessao = () => { try { localStorage.setItem('sessao', JSON.stringify({ codigo: salaAtual, nome: NOME })); } catch (e) {} };
-const limparSessao = () => { try { localStorage.removeItem('sessao'); } catch (e) {} };
+const salvarSessao = () => store.set('sessao', JSON.stringify({ codigo: salaAtual, nome: NOME }));
+const limparSessao = () => store.del('sessao');
 
 const $ = s => document.querySelector(s);
 const R = n => 'R$ ' + n.toLocaleString('pt-BR');
@@ -1558,7 +1574,7 @@ socket.on('erro', m => { alert(m); location.reload(); });
 // atualizou a página: pergunta se quer voltar
 (async () => {
   let ses = null;
-  try { ses = JSON.parse(localStorage.getItem('sessao') || 'null'); } catch (e) {}
+  try { ses = JSON.parse(store.get('sessao', 'null')); } catch (e) {}
   if (!ses || !ses.codigo) return;
   const r = await ask('🔄 Voltar para a partida?', `Você estava na sala <b>${esc(ses.codigo)}</b> como <b>${esc(ses.nome)}</b>.`, ['Voltar', 'Não']);
   if (r === 0) { MODO = 'online'; NOME = ses.nome; salaAtual = ses.codigo; socket.emit('reconectar', { codigo: ses.codigo, pid: PID }); }
