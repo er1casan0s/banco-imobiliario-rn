@@ -723,10 +723,17 @@ socket.on('acaoCarta', ({ codigo, tipo, v, txt }) => {   // 🆕 recebe txt
         }
     });
 
-    socket.on('reconectar', ({ codigo, pid }) => {
+       socket.on('reconectar', ({ codigo, pid }) => {
         const sala = salas[codigo];
         const j = sala && sala.estado === 'jogando' && sala.jogadores.find(x => x.pid === pid);
         if (!j || j.out) return socket.emit('reconexaoFalhou');
+
+        // 🟢 PROTEÇÃO CONTRA RECONEXÃO DUPLA: 
+        // Se o jogador já estiver online na sala, avisa a aba antiga para fechar
+        if (!j.offline && j.id !== socket.id) {
+            io.to(j.id).emit('expulsoPorNovaConexao');
+        }
+
         const estavaOff = j.offline;
         j.id = socket.id; j.offline = false; delete j.offlineDesde;
         socket.join(codigo);

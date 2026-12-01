@@ -41,8 +41,23 @@ const PID = (() => {
   }
   return p;
 })();
+
 const salvarSessao = () => store.set('sessao', JSON.stringify({ codigo: salaAtual, nome: NOME }));
 const limparSessao = () => store.del('sessao');
+
+// 🟢 NOVO: Tentar reconectar automaticamente se o jogador recarregar a página
+const sessaoSalva = store.get('sessao');
+if (sessaoSalva) {
+  try {
+    const { codigo, nome } = JSON.parse(sessaoSalva);
+    if (codigo) {
+      // Avisa o servidor para reconectar com o mesmo PID
+      socket.on('connect', () => {
+        socket.emit('reconectar', { codigo, pid: PID });
+      });
+    }
+  } catch (e) { limparSessao(); }
+}
 
 const $ = s => document.querySelector(s);
 const R = n => 'R$ ' + n.toLocaleString('pt-BR');
@@ -1879,6 +1894,15 @@ socket.on('chatHistorico', lista => {
   if (box) box.innerHTML = '';
   (lista || []).forEach(addChatMsg);
 });
+
+// ===== PROTEÇÃO CONTRA DUPLA ABA =====
+socket.on('expulsoPorNovaConexao', () => {
+  alert('Você abriu o jogo em outra aba. Esta aba foi desconectada para evitar conflitos.');
+  socket.disconnect(); // Desconecta o socket
+  limparSessao();      // Limpa a sessão salva
+  location.reload();   // Recarrega a página caindo na tela inicial
+});
+
 
 // ===== RECONEXÃO =====
 // bloqueou a tela / caiu a internet: volta sozinho, sem perguntar
