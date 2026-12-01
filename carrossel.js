@@ -4,19 +4,19 @@
 
 // 👇👇👇 TROQUE AQUI OS CAMINHOS DAS SUAS 13 IMAGENS 👇👇👇
 const IMAGENS_CARROSSEL = [
-  "imagens/1.jpg",   // imagem 1
-  "imagens/2.jpg",   // imagem 2
-  "imagens/3.jpg",   // imagem 3
-  "imagens/4.jpg",   // imagem 4
-  "imagens/5.png",   // imagem 5
-  "imagens/6.jpg",   // imagem 6
-  "imagens/7.jpg",   // imagem 7
-  "imagens/8.jpg",   // imagem 8
-  "imagens/9.jpg",   // imagem 9
-  "imagens/10.jpg",  // imagem 10
-  "imagens/11.jpg",  // imagem 11
-  "imagens/12.jpg",  // imagem 12
-  "imagens/13.png",  // imagem 13
+  "imagens/1.webp",   // imagem 1
+  "imagens/2.webp",   // imagem 2
+  "imagens/3.webp",   // imagem 3
+  "imagens/4.webp",   // imagem 4
+  "imagens/5.webp",   // imagem 5
+  "imagens/6.webp",   // imagem 6
+  "imagens/7.webp",   // imagem 7
+  "imagens/8.webp",   // imagem 8
+  "imagens/9.webp",   // imagem 9
+  "imagens/10.webp",  // imagem 10
+  "imagens/11.webp",  // imagem 11
+  "imagens/12.webp",  // imagem 12
+  "imagens/13.webp",  // imagem 13
   
 ];
 
