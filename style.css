@@ -255,6 +255,15 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
   to { transform: rotateY(0deg) scale(1); opacity: 1; }
 }
 
+/* Nome do jogador na carta */
+#m-dono {
+  display: none; /* Escondido por padrão (ex: avisos do sistema) */
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+#m-dono.ativo {
+  display: block;
+}
+
 /* ===== RESPONSIVO: TABLET E TELAS MÉDIAS ===== */
 @media (max-width:1024px){
   #jogo{

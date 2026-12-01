@@ -103,23 +103,53 @@ function pararTimerOffline() {
 }
 
 
-// ===== JANELA MODAL (estava faltando!) =====
-function ask(titulo, corpo, botoes = ['OK'], tema = null) {
+// ===== JANELA MODAL COM EFEITO FLIP 3D =====
+function ask(titulo, corpo, botoes = ['OK'], tema = null, dono = null) {
   return new Promise(res => {
-    const carta = document.querySelector('#modal .carta');
-    carta.classList.remove('bonus', 'onus');   // limpa o tema anterior
-    if (tema) carta.classList.add(tema);
+    const carta = document.getElementById('cartaElemento');
+    const frente = carta.querySelector('.carta-frente');
+    const verso = carta.querySelector('.carta-verso');
 
-    $('#mt').innerHTML = titulo;
-    $('#mb').innerHTML = corpo;
-    const box = $('#mbtn'); box.innerHTML = '';
+    carta.classList.remove('virada');
+    frente.classList.remove('bonus', 'onus');
+
+    // 🟢 NOVO: Lógica do nome do jogador
+    const elDono = document.getElementById('m-dono');
+    if (dono) {
+      elDono.textContent = `Ação de: ${dono.name}`;
+      elDono.style.color = dono.cor || '#10244d'; // Usa a cor do peão
+      elDono.classList.add('ativo');
+    } else {
+      elDono.classList.remove('ativo');
+    }
+
+    document.getElementById('mt').innerHTML = titulo;
+    document.getElementById('mb').innerHTML = corpo;
+    const box = document.getElementById('mbtn'); 
+    box.innerHTML = '';
     botoes.forEach((txt, i) => {
       const b = document.createElement('button');
       b.textContent = txt;
-      b.onclick = () => { $('#modal').hidden = true; res(i); };
+      b.onclick = () => { 
+        document.getElementById('modal').hidden = true;
+        res(i); 
+      };
       box.appendChild(b);
     });
-    $('#modal').hidden = false;
+
+    if (tema) {
+      frente.classList.add(tema);
+    } else {
+      frente.style.background = '#fff';
+      frente.style.color = '#10244d';
+      frente.style.borderColor = '#1d6fc4';
+    }
+
+    document.getElementById('modal').hidden = false;
+
+    setTimeout(() => {
+      carta.classList.add('virada');
+    }, 600);
   });
 }
 
@@ -133,6 +163,18 @@ async function perguntarDoacao() {
     frente.style.background = '#fff';
     frente.style.color = '#10244d';
     frente.style.borderColor = '#1d6fc4';
+
+    // 🟢 AQUI: Pega quem é o jogador atual para mostrar o nome
+    const p = G.p[G.cur];
+    const elDono = document.getElementById('m-dono');
+    
+    if (p) {
+      elDono.textContent = `Ação de: ${p.name}`;
+      elDono.style.color = p.cor || '#d62d2d';
+      elDono.classList.add('ativo');
+    } else {
+      elDono.classList.remove('ativo');
+    }
 
     document.getElementById('mt').innerHTML = '🚪 Sair da Partida';
     document.getElementById('mt').style.color = '#d62d2d';
@@ -156,7 +198,11 @@ async function perguntarDoacao() {
       let alvoId = null;
       if (escolha === 'jogador') {
         const outros = MODO === 'online' ? G.p.filter(x => x.id !== socket.id && !x.out) : G.p.filter((x, i) => i !== G.cur && !x.out);
-        if (outros.length === 0) return alert('Não há outros jogadores ativos!');
+        if (outros.length === 0) {
+          // Se não tiver ninguém para doar, volta para a tela de escolha principal
+          alert('Não há outros jogadores ativos!');
+          return;
+        }
         
         let opcoes = outros.map(o => `<option value="${o.id || o.name}">${o.name}</option>`).join('');
         document.getElementById('mb').innerHTML = `
@@ -1111,7 +1157,8 @@ async function land(p){
           // 🟢 TIMER DE 30s PARA DECIDIR (Humano)
           iniciarTimerOffline(30000); 
           
-          const pergunta = ask(c.n, `Preço: ${R(c.p)}`, ['Comprar','Não']);
+          // 🟢 AQUI: Adicionado o 'null, p' no final para mostrar o nome na carta
+          const pergunta = ask(c.n, `Preço: ${R(c.p)}`, ['Comprar','Não'], null, p);
           
           const timeout = new Promise(res => {
               const timerCompra = setTimeout(() => {
@@ -1137,7 +1184,10 @@ async function land(p){
           totalGasto[p.name] += c.p; 
           G.own[i] = me; 
           addLog(`${p.name} comprou ${c.n} por ${R(c.p)}`);
-          animarCompra(i,P.cor);
+          
+          // 🟢 Corrigido: era 'P.cor', agora é 'p.cor'
+          animarCompra(i, p.cor);
+          
           tocar('compra'); // 🔊
           ui();
       } else {
@@ -1146,7 +1196,7 @@ async function land(p){
       }
       
     } else if(o !== me && !G.mort[i]){
-      // 🟢 ALUGUEL (você tinha apagado isso por engano)
+      // 🟢 ALUGUEL
       let v = c.t==='c' ? multEmpresa(o)*G.roll : aluguelProp(c, G.casas[i], G.hotel[i]);
       
       pay(p,v,o); 
@@ -1155,7 +1205,9 @@ async function land(p){
       totalGasto[p.name]+=v; 
       totalGanho[G.p[o].name]+=v;
       addLog(`${p.name} pagou ${R(v)} de aluguel a ${G.p[o].name} (${c.n})`);
-      if(!p.ai) await ask('Aluguel',`Você pagou ${R(v)} a ${G.p[o].name}.`);
+      
+      // 🟢 AQUI: Adicionado o 'null, p' no final para mostrar o nome na carta
+      if(!p.ai) await ask('Aluguel',`Você pagou ${R(v)} a ${G.p[o].name}.`, ['OK'], null, p);
     }
   } 
   else if(c.t==='rf'){ 
@@ -1185,14 +1237,14 @@ async function land(p){
       await avisoLocal('ferias', p); 
   }
 }
-
 // CARTA 
 async function carta(p){
   const [txt,tipo,v]=CARTAS[Math.random()*CARTAS.length|0];
-  const tema = classificaCarta(tipo, v);   // 🟢/🔴 bônus ou ônus
-  tocar('carta'); // 🔊
+  const tema = classificaCarta(tipo, v);
+  tocar('carta');
 
-  await ask(TEMA_CARTA[tema].titulo, txt, ['OK'], tema);
+  // 🟢 AQUI: Passa o 'p' como dono
+  await ask(TEMA_CARTA[tema].titulo, txt, ['OK'], tema, p);
 
   // 📜 todos veem a carta no histórico
   addLog(`${TEMA_CARTA[tema].icone} ${p.name} tirou ${TEMA_CARTA[tema].rotulo}: ${txt}`);
