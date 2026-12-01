@@ -1224,13 +1224,18 @@ socket.on('atualizarJogo', (s) => {
 socket.on('resultadoDados', async (d) => {
   if (MODO !== 'online') return;
 
-  if (d.jogador === 'Sistema') { addLog(d.acaoMsg); return; }
+  if (d.jogador === 'Sistema') {
+    addLog(d.acaoMsg);
+    if ((d.acaoMsg || '').startsWith('🏠')) tocar('compra'); // 🔊 compra CONFIRMADA pelo servidor
+    return;
+  }
   $('#dados').classList.add('rolando'); await sleep(500); $('#dados').classList.remove('rolando');
   $('#dados').textContent = `${'⚀⚁⚂⚃⚄⚅'[d.a-1]} ${'⚀⚁⚂⚃⚄⚅'[d.b-1]}`;
   addLog(`🎲 ${d.jogador} tirou ${d.a}+${d.b} = ${d.total}`);
   tocar('dados'); // 🔊
   // aluguel não tem aviso; os outros eventos entram no histórico via logAvisos()
   if (d.acaoMsg && d.acaoMsg.startsWith('Aluguel')) addLog(`🏠 ${esc(d.jogador)}: ${d.acaoMsg}`);
+  if (d.acaoMsg && d.acaoMsg.startsWith('Sem dinheiro')) addLog(`🚫 ${esc(d.jogador)}: ${d.acaoMsg}`);
   if (d.acaoMsg && d.acaoMsg.startsWith('Aluguel')) setTimeout(() => tocar('aluguel'), d.total * 200); // 🔊 toca quando o peão chega
 
   const jogador = G.p.find(j => j.id === d.jogadorId) || G.p.find(j => j.name === d.jogador);
@@ -1264,7 +1269,7 @@ socket.on('resultadoDados', async (d) => {
   if (d.acao === 'comprar') {
     const casa = T[d.posFinal];
     ask(casa.n, `Preço: ${R(casa.p)}<br>Seu saldo: ${R(jogador.money)}`, ['Comprar', 'Não comprar']).then(r => {
-      if (r === 0) { tocar('compra'); socket.emit('comprarPropriedade', salaAtual); } // 🔊
+      if (r === 0) { socket.emit('comprarPropriedade', salaAtual); } // 🔊 o som toca quando o servidor confirmar
       else socket.emit('recusarCompra', salaAtual);
     });
   }

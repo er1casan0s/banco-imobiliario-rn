@@ -302,7 +302,10 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
 
         if (casa.t === 'p' || casa.t === 'c') {
             const dono = sala.donos[j.pos];
-            if (dono === -1) {
+            if (dono === -1 && j.money < casa.p) {
+                // 💸 sem dinheiro: NÃO oferece a compra (igual ao modo local)
+                acaoMsg = `Sem dinheiro para comprar ${casa.n}`;
+            } else if (dono === -1) {
             acao = 'comprar';
 
                 // 🟢 INICIA O TIMER DE DECISÃO AQUI
