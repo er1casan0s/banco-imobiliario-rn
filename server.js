@@ -247,6 +247,9 @@ function checarVitoria(cod) {
     return true;
 }
 
+
+const chats = {};   // histórico do chat de cada sala (fora do objeto da sala, para não ir ao cliente)
+
 io.on('connection', (socket) => {
 socket.on('criarSala', (dados) => {
     const cod = Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -276,6 +279,7 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
         sala.jogadores.push(comPid({ id: socket.id, name: nome, cor: corLivre(sala), pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false }, pid));
         socket.join(codigo);
         socket.emit('entrouSala', codigo);
+        socket.emit('chatHistorico', chats[codigo] || []);
         io.to(codigo).emit('atualizarJogo', sala);
     } else {
         // Entra como espectador
@@ -299,9 +303,27 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
         io.to(codigo).emit('atualizarJogo', sala);
     });
 
+        socket.on('chatLobby', ({ codigo, texto }) => {
+        const sala = salas[codigo];
+        if (!sala || sala.estado !== 'esperando') return;          // só na sala de espera
+        const j = sala.jogadores.find(x => x.id === socket.id);
+        if (!j) return;                                            // só quem é jogador da sala
+        texto = String(texto || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        if (!texto) return;
+        const agora = Date.now();
+        if (socket._ultimoChat && agora - socket._ultimoChat < 700) return;   // anti-spam
+        socket._ultimoChat = agora;
+        const m = { nome: j.name, cor: j.cor, texto };
+        (chats[codigo] = chats[codigo] || []).push(m);
+        if (chats[codigo].length > 50) chats[codigo].shift();      // guarda só as últimas 50
+        io.to(codigo).emit('chatLobby', m);
+    });
+
+
     socket.on('iniciarJogo', (codigo) => {
         if (salas[codigo]) {
             salas[codigo].estado = 'jogando';
+            delete chats[codigo];
             io.to(codigo).emit('atualizarJogo', salas[codigo]);
             const p1 = salas[codigo].jogadores[salas[codigo].vezDe];
             if (p1) io.to(p1.id).emit('iniciarTimer', { tipo: 'rolar', tempo: TIMEOUT_ROLAR });

@@ -78,6 +78,18 @@
     <p style="margin:0; color:#7fdcff;">Jogadores conectados:</p>
   </div>
 
+      <div id="chatBox" style="text-align:left; margin:15px 0;">
+    <p style="margin:0 0 6px; color:#7fdcff;">💬 Chat da sala</p>
+    <div id="chatMsgs" role="log" aria-live="polite"
+         style="height:140px; overflow-y:auto; background:#ffffff11; border-radius:10px; padding:8px; font-size:14px;"></div>
+    <div style="display:flex; gap:6px; margin-top:6px;">
+      <input id="chatInput" maxlength="200" placeholder="Digite uma mensagem..." autocomplete="off"
+             style="flex:1; background:#0a1f4d; color:#fff; border:1px solid #00e5ff66;">
+      <button onclick="enviarChat()" style="margin:0;">Enviar</button>
+    </div>
+  </div>
+
+
   <a href="manual.html" target="_blank"
    style="display:inline-block;margin-top:10px;color:#7fdcff;">📖 Ver manual</a>
   <button onclick="location.reload()" style="background: #d62d2d; color: white; border: 1px solid #ff8888; margin-top: 10px;">Cancelar e Sair</button>

@@ -226,3 +226,7 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 .rk .tot .saldo.desce{animation:saldoDesce 1.3s ease-out}
 @keyframes saldoSobe{0%{background:#43c04aaa;transform:scale(1.15)}100%{background:transparent;transform:none}}
 @keyframes saldoDesce{0%{background:#ff5252aa;transform:scale(1.15)}100%{background:transparent;transform:none}}
+
+
+/* ===== CHAT DA SALA DE ESPERA ===== */
+.chat-msg{padding:3px 0;line-height:1.3;word-break:break-word}

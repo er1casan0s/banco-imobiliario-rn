@@ -1264,6 +1264,33 @@ function negociar(){
 socket.on('salaCriada', (c) => { salaAtual = c; $('#setup').hidden = true; $('#lobby').hidden = false; $('#codigoSala').textContent = c; });
 socket.on('entrouSala', (c) => { salaAtual = c; $('#setup').hidden = true; $('#lobby').hidden = false; $('#codigoSala').textContent = c; });
 
+// ===== CHAT DA SALA DE ESPERA =====
+function chatAdd(m) {
+  const box = $('#chatMsgs'); if (!box) return;
+  const div = document.createElement('div');
+  div.className = 'chat-msg';
+  div.innerHTML = `<b style="color:${esc(m.cor)}">${esc(m.nome)}:</b> ${esc(m.texto)}`;
+  box.appendChild(div);
+  while (box.children.length > 80) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+function enviarChat() {
+  const inp = $('#chatInput');
+  if (!inp || MODO !== 'online' || !salaAtual) return;
+  const t = inp.value.trim();
+  if (!t) return;
+  socket.emit('chatLobby', { codigo: salaAtual, texto: t });
+  inp.value = ''; inp.focus();
+}
+socket.on('chatLobby', chatAdd);
+socket.on('chatHistorico', lista => {
+  const box = $('#chatMsgs'); if (box) box.innerHTML = '';
+  (lista || []).forEach(chatAdd);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target && e.target.id === 'chatInput') { e.preventDefault(); enviarChat(); }
+});
+
 let animando = false, pendente = null, jogoAcabou = false;
 
 // quem faliu online escolhe: continuar assistindo ou voltar para a tela inicial
