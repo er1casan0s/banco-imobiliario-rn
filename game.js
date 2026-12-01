@@ -1399,12 +1399,17 @@ function chatAdd(m) {
   box.scrollTop = box.scrollHeight;
 }
 function enviarChat() {
-  const inp = $('#chatInput');
-  if (!inp || MODO !== 'online' || !salaAtual) return;
-  const t = inp.value.trim();
-  if (!t) return;
-  socket.emit('chatLobby', { codigo: salaAtual, texto: t });
-  inp.value = ''; inp.focus();
+  const inp = document.getElementById('chatInput');
+  if (!inp) return;
+  
+  const texto = inp.value.trim();
+  if (!texto) return;
+  
+  // Limpa o campo ANTES de enviar (evita duplicação visual)
+  inp.value = '';
+  
+  // Envia para o servidor
+  socket.emit('chatLobby', { codigo: salaAtual, texto });
 }
 socket.on('chatLobby', chatAdd);
 socket.on('chatHistorico', lista => {
