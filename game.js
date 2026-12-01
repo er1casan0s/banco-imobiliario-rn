@@ -119,7 +119,13 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
   .av-tit{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:800;font-size:clamp(18px,4.2cqw,46px);color:#fff;text-shadow:0 0 12px var(--cor)}
   .av-txt{font-size:clamp(13px,2.4cqw,26px);color:#ffe36b;margin-top:.8cqw}
   @keyframes avIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
-  @keyframes avOut{to{opacity:0;transform:scale(1.15)}}`;
+  @keyframes avOut{to{opacity:0;transform:scale(1.15)}}
+  .aviso-prisao{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:100;pointer-events:none;background:#0007;animation:avIn .35s ease-out}
+  .aviso-prisao.sai{animation:avOut .35s ease-in forwards}
+  .ap-box{background:#2a0606f5;border:4px solid #ff3b3b;box-shadow:0 0 40px #ff3b3b;border-radius:20px;padding:24px 40px;text-align:center;max-width:90vw}
+  .ap-emoji{font-size:clamp(56px,14vw,120px);line-height:1.1}
+  .ap-tit{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:800;font-size:clamp(20px,5vw,44px);color:#fff;text-shadow:0 0 12px #ff3b3b}
+  .ap-txt{font-size:clamp(14px,2.8vw,26px);color:#ffe36b;margin-top:8px}`;
   document.head.appendChild(st);
 })();
 
@@ -128,7 +134,7 @@ function aviso(emoji, titulo, texto = '', cor = '#00e5ff', ms = 2300, som = '') 
   filaAviso = filaAviso.then(() => new Promise(res => {
     const board = $('#board');
     if (!board) return res();
-    if (som) tocar(som); // 🔊 som do aviso (nome = tipo do aviso)
+    if (som) { try { tocar(som); } catch (e) {} } // 🔊 som do aviso (nome = tipo do aviso)
     if (getComputedStyle(board).position === 'static') board.style.position = 'relative';
     const el = document.createElement('div');
     el.className = 'aviso'; el.setAttribute('role','alert');
@@ -141,6 +147,19 @@ function aviso(emoji, titulo, texto = '', cor = '#00e5ff', ms = 2300, som = '') 
   return filaAviso;
 }
 
+// 🚓 aviso grande de prisão: cobre a tela inteira, então sempre aparece (IA, multiplayer e online)
+function avisoPrisao(titulo, texto = '') {
+  try { tocar('preso'); } catch (e) {}
+  return new Promise(res => {
+    const el = document.createElement('div');
+    el.className = 'aviso-prisao'; el.setAttribute('role', 'alert');
+    el.innerHTML = `<div class="ap-box"><div class="ap-emoji">🚓</div><div class="ap-tit">${titulo}</div>${texto ? `<div class="ap-txt">${texto}</div>` : ''}</div>`;
+    document.body.appendChild(el);
+    setTimeout(() => { el.classList.add('sai'); setTimeout(() => { el.remove(); res(); }, 350); },
+      2600 * ((window.A11Y && A11Y.tempo) || 1));
+  });
+}
+
 // lista: [{tipo, nome, valor, jogadorId | eu}]  tipos: preso, ferias, salario, falencia, faliu
 function mostrarAvisos(lista) {
   const ps = (lista || []).map(a => {
@@ -148,7 +167,7 @@ function mostrarAvisos(lista) {
     const n = esc(a.nome || '');
     let t;
     if (a.tipo === 'preso')
-      t = eu ? ['🚓', 'Você foi preso!', 'Direto para a Prisão.', '#d62d2d'] : ['🚓', `${n} foi preso!`, '', '#d62d2d'];
+      return avisoPrisao(eu ? 'Você foi preso!' : `${n} foi preso!`, eu ? 'Direto para a Prisão.' : 'Foi para o Camburão!');
     else if (a.tipo === 'ferias')
       t = eu ? ['🏖️', 'Você tirou férias!', 'Aproveite o descanso.', '#00b8d9'] : ['🏖️', `${n} tirou férias!`, '', '#00b8d9'];
     else if (a.tipo === 'salario')
@@ -407,7 +426,6 @@ async function prenderLocal(p, motivo){
   p.pos = 10; p.jail = 2;
   addLog(`🚓 ${p.name} foi preso! ${motivo} (Fiança: ${R(FIANCA)})`);
   ui();
-  tocar('preso');
   await avisoLocal('preso', p);
   await ask(`🚓 ${esc(p.name)} foi preso!`,
     `${motivo}<br><br>Para sair: pagar fiança de <b>${R(FIANCA)}</b> ou usar uma carta de <b>Habeas Corpus</b>.`, ['OK']);
@@ -646,8 +664,25 @@ function addLog(txt) {
   ui(); 
 }
 
+// 🏦 propriedade hipotecada e não resgatada até a vez seguinte do dono volta ao banco (à venda)
+async function liberarHipotecadasLocal(idx){
+  const nomes = [];
+  T.forEach((c,i) => {
+    if(G.own[i]===idx && G.mort[i]){
+      G.own[i] = -1; G.mort[i] = false; G.casas[i] = 0; G.hotel[i] = false;
+      nomes.push(c.n);
+    }
+  });
+  if(!nomes.length) return;
+  const p = G.p[idx];
+  addLog(`🏦 ${p.name} não resgatou: ${nomes.join(', ')} voltou ao banco e está à venda.`);
+  ui();
+  await aviso('🏦', `${esc(p.name)} perdeu propriedades`, `${nomes.map(esc).join(', ')} voltou ao banco`, '#d62d2d', 3000);
+}
+
 async function turno(){
   const p=G.p[G.cur]; G.rolled=false; G.busy=true; G.duplas=0;
+  await liberarHipotecadasLocal(G.cur);
   ui();
 
   if(p.ferias){ p.ferias--; addLog(`${p.name} está de férias.`); return fim(true); }
@@ -1127,7 +1162,7 @@ function hipotecas(){
         <span>${T[i].n}</span>
         <button onclick="hip(${i})" style="padding:5px 10px; font-size:12px;">${G.mort[i]?'Resgatar '+R(T[i].p*.55):'Hipotecar +'+R(T[i].p/2)}</button>
       </div>`).join('');
-    return `<div style="max-height:200px; overflow-y:auto;">${h}</div>`; 
+    return `<div style="font-size:12px; color:#b71c1c; margin-bottom:8px;">⚠️ Hipotecada e não resgatada até o início da sua próxima vez, a propriedade volta ao banco e fica à venda.</div><div style="max-height:200px; overflow-y:auto;">${h}</div>`; 
   };
   
   window.hip=i=>{ 

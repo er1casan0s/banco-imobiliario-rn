@@ -98,12 +98,25 @@ function resolverPrisao(sala, cod, escolha) {
 
 // passa a vez para o próximo jogador que ainda está na partida
 // (quem está de férias ou preso perde a vez, como no modo offline)
+// 🏦 hipotecada e não resgatada até a vez seguinte do dono → volta ao banco (à venda)
+function liberarHipotecadas(sala, cod, idx) {
+    const nomes = [];
+    sala.donos.forEach((d, i) => {
+        if (d === idx && sala.mort[i]) {
+            sala.donos[i] = -1; sala.mort[i] = false; sala.casas[i] = 0; sala.hotel[i] = false;
+            nomes.push(T[i].n);
+        }
+    });
+    if (nomes.length) msg(cod, `🏦 ${sala.jogadores[idx].name} não resgatou ${nomes.join(', ')}: voltou ao banco e está à venda.`);
+}
+
 function proxVez(sala, cod) {
     const n = sala.jogadores.length;
     for (let k = 0; k < n * 5; k++) {
         sala.vezDe = (sala.vezDe + 1) % n;
         const j = sala.jogadores[sala.vezDe];
         if (j.out) continue;
+        liberarHipotecadas(sala, cod, sala.vezDe);
         if (j.ferias > 0) {
             j.ferias--;
             msg(cod, `🏖️ ${j.name} está de férias e perde a vez.`);
