@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Banco Imobiliário do RN</title>
+<title>Banco Imobiliário do RN — Manual</title>
 
 <!-- Favicon e PWA -->
 <link rel="icon" type="image/png" href="/icon-192.png">
@@ -12,22 +12,25 @@
 
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="carrossel.css"> 
-<link rel="stylesheet" href="acessibilidade.css">                      
+<link rel="stylesheet" href="carrossel.css">
+<link rel="stylesheet" href="acessibilidade.css">
 
 <style>
-  .manual{max-width:820px;margin:4vh auto;padding:32px 26px;border-radius:20px;
+  .manual{max-width:860px;margin:4vh auto;padding:32px 26px;border-radius:20px;
     background:#06163dcc;border:1px solid #00e5ff88;backdrop-filter:blur(8px);
     box-shadow:0 0 30px #00e5ff55;}
   .manual h1{font-size:clamp(22px,5vw,32px);text-align:center;
     background:linear-gradient(90deg,#00e5ff,#fff,#f2c500);-webkit-background-clip:text;
     background-clip:text;color:transparent;margin:0 0 6px}
   .manual h2{font-family:Orbitron,sans-serif;color:#7fdcff;font-size:18px;
-    border-bottom:1px solid #00e5ff55;padding-bottom:6px;margin-top:28px}
+    border-bottom:1px solid #00e5ff55;padding-bottom:6px;margin-top:30px}
+  .manual h3{font-family:Orbitron,sans-serif;color:#ffe36b;font-size:15px;margin-top:20px}
   .manual p,.manual li{font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:1.6;color:#e6f2ff}
-  .manual ul{padding-left:22px}
+  .manual ul,.manual ol{padding-left:22px}
   .manual .box{background:#ffffff0d;border-left:4px solid #f2c500;padding:10px 14px;
     border-radius:0 8px 8px 0;margin:14px 0;font-size:14px}
+  .manual .box.alerta{border-left-color:#d62d2d;background:#ff525211}
+  .manual .box.ok{border-left-color:#43a047;background:#43c04a11}
   .manual .voltar{display:inline-block;margin-top:24px;background:linear-gradient(135deg,#0a3d8f,#0b6fd6);
     color:#fff;border:1px solid #00e5ff;padding:12px 20px;border-radius:10px;text-decoration:none;
     font-weight:700;letter-spacing:1px}
@@ -35,17 +38,28 @@
   .baixar{background:linear-gradient(135deg,#f2c500,#d6a000);color:#10244d;border:2px solid #fff;
     padding:12px 20px;border-radius:10px;font-weight:800;cursor:pointer;font-size:15px;margin-top:10px}
   .baixar:hover{transform:scale(1.05)}
+  .manual table{width:100%;border-collapse:collapse;background:#ffffff10;border-radius:8px;overflow:hidden;margin:10px 0}
+  .manual th{background:#0f4aa8;padding:8px;color:#fff;font-size:13px}
+  .manual td{padding:8px;font-size:13px;color:#e6f2ff;border-bottom:1px solid #ffffff11}
+  .manual .tag-novo{display:inline-block;background:#f2c500;color:#10244d;font-size:10px;
+    font-weight:800;padding:2px 8px;border-radius:10px;letter-spacing:1px;vertical-align:middle;margin-left:6px}
+  .rodape{text-align:center;padding:18px 10px 26px;font-family:'Orbitron','Segoe UI',Arial,sans-serif;
+    font-size:12px;letter-spacing:1.5px;color:#7fdcff;text-shadow:0 0 6px #00e5ff66;
+    border-top:1px solid #00e5ff33;margin-top:20px;line-height:1.7}
+  .rodape small{font-size:11px;letter-spacing:1px;color:#9fd4ff;font-family:'Segoe UI',Arial,sans-serif;display:block;margin-top:4px}
 </style>
 </head>
 <body>
 <div class="manual">
   <h1>BANCO IMOBILIÁRIO DO RN</h1>
   <p style="text-align:center;color:#7fdcff;letter-spacing:3px;font-size:12px;text-transform:uppercase;">
-    Manual Oficial de Regras</p>
+    Manual Oficial de Regras — v4</p>
 
+  <!-- ===================== OBJETIVO ===================== -->
   <h2>🎯 Objetivo</h2>
-  <p>Ser o <b>último jogador ativo</b> na partida. Quem falir (saldo negativo sem conseguir vender propriedades) ou sair, está eliminado. O último que sobrar vence.</p>
+  <p>Ser o <b>último jogador ativo</b> na partida. Quem falir (saldo negativo e sem conseguir pagar) ou sair, está eliminado. O último que sobrar vence.</p>
 
+  <!-- ===================== TURNO ===================== -->
   <h2>🎲 Como Jogar (Turno)</h2>
   <ol>
     <li>Clique em <b>🎲 Rolar dados</b>. O peão anda o número sorteado de casas.</li>
@@ -55,17 +69,32 @@
     <li><b>Tirar dupla (6+6) permite rolar de novo</b> antes de encerrar a vez.</li>
   </ol>
 
+  <!-- ===================== TIMERS (NOVO) ===================== -->
+  <h2>⏰ Tempo de decisão <span class="tag-novo">NOVO</span></h2>
+  <p>Para manter o ritmo da partida, o jogo tem <b>tempo limite</b> em cada ação. O tempo aparece no centro do tabuleiro (⏰ contagem regressiva).</p>
+  <ul>
+    <li><b>Rolar os dados:</b> <b>60 segundos</b>. Se não rolar a tempo, o sistema <b>rola automaticamente</b> por você.</li>
+    <li><b>Decidir comprar:</b> <b>30 segundos</b>. Se não decidir a tempo, a compra é <b>recusada automaticamente</b> e o <b>leilão começa</b>.</li>
+    <li><b>Decidir na prisão:</b> <b>30 segundos</b>. Se não decidir a tempo, você <b>fica preso</b> e perde a vez.</li>
+  </ul>
+  <div class="box">💡 Fique de olho no contador ⏰ no centro do tabuleiro. Os tempos aparecem grandes na tela para não perder a hora.</div>
+
+  <!-- ===================== SALDO ===================== -->
   <h2>💰 Saldo inicial</h2>
   <p>Cada jogador começa com <b>R$ 2.560.000</b>.</p>
 
+  <!-- ===================== PROPRIEDADES ===================== -->
   <h2>🏠 Propriedades</h2>
   <ul>
     <li>Parar numa casa <b>sem dono</b> permite comprá-la pelo preço inicial (o valor aparece embaixo do nome).</li>
     <li>Se outro jogador cair na sua propriedade, ele paga <b>aluguel</b>: <b>10% do preço</b> (sem casas).</li>
     <li>Propriedades <b>hipotecadas</b> não pagam aluguel.</li>
-    <li>Empresas (Cosern, CaboTelecom, Caern, etc.) cobram <b>R$ 80.000 × valor dos dados</b> de aluguel.</li>
+    <li><b>Empresas</b> (Cosern, CaboTelecom, Mina Brejuí, Minas de Sal de Macau, Parque Eólico, Caern) cobram <b>R$ 80.000 × valor dos dados</b> de aluguel.</li>
+    <li><b>Monopólio de empresas:</b> se um jogador tiver <b>TODAS as 6 empresas</b>, o aluguel <b>dobra</b>: <b>R$ 160.000 × valor dos dados</b>.</li>
   </ul>
+  <div class="box ok">🟢 <b>Dica:</b> juntar as 6 empresas pretas é muito lucrativo — cada visita paga o dobro em qualquer empresa.</div>
 
+  <!-- ===================== CONSTRUIR ===================== -->
   <h2>🏗️ Construir casas e hotel</h2>
   <ul>
     <li>Só é possível construir quando você tem <b>todas as propriedades da mesma cor</b>.</li>
@@ -74,111 +103,205 @@
     <li>O custo de cada casa varia pela cor do grupo (R$ 50.000 a R$ 150.000).</li>
   </ul>
 
-  <h2>🏦 Hipotecar</h2>
+  <!-- ===================== HIPOTECAR (ATUALIZADO) ===================== -->
+  <h2>🏦 Hipotecar <span class="tag-novo">ATUALIZADO</span></h2>
   <ul>
     <li>Hipotecar uma propriedade rende <b>50% do preço</b> na hora.</li>
     <li>Resgatar custa <b>55% do preço</b>.</li>
     <li>Propriedade hipotecada <b>não cobra aluguel</b> e fica acinzentada no tabuleiro.</li>
+    <li><b>⚠️ Atenção:</b> se você hipotecar uma propriedade e <b>não resgatá-la até a sua próxima vez</b>, ela <b>volta automaticamente ao banco</b> (perde casas e hotel junto) e fica disponível para qualquer jogador comprar.</li>
   </ul>
+  <div class="box alerta">🔴 <b>Cuidado:</b> hipotecar é emergência, não investimento. Se não resgatar na próxima vez, você <b>perde a propriedade para o banco</b>.</div>
 
+  <!-- ===================== LEILÃO (NOVO) ===================== -->
+  <h2>🔨 Leilão <span class="tag-novo">NOVO</span></h2>
+  <p>Quando um jogador <b>recusa comprar</b> uma propriedade sem dono — ou o <b>tempo de decisão esgota</b> — abre-se um <b>leilão</b> entre todos os jogadores ativos.</p>
+  <ul>
+    <li>Todos os jogadores <b>online e com dinheiro</b> recebem o convite para dar lance.</li>
+    <li>Cada um dá <b>um único lance</b> (ou desiste).</li>
+    <li>O <b>maior lance</b> leva a propriedade pelo valor ofertado.</li>
+    <li>Se ninguém der lance maior que zero, a propriedade <b>fica no banco</b>.</li>
+    <li><b>A vez só passa</b> depois que o leilão termina (todos darem lance ou desistirem).</li>
+    <li>O lance <b>não pode ultrapassar o seu saldo</b> em dinheiro.</li>
+  </ul>
+  <div class="box">💡 No leilão, você pode pagar <b>menos</b> que o preço inicial — ou <b>mais</b>, se quiser garantir a propriedade. É uma ótima forma de conseguir casas baratas quando alguém recusa.</div>
+
+  <!-- ===================== NEGOCIAR ===================== -->
   <h2>🤝 Negociar</h2>
   <p>Você pode propor trocas com qualquer jogador ativo: dar/receber propriedades e/ou dinheiro. No modo online, o outro jogador recebe a proposta e aceita ou recusa.</p>
 
-  <h2>🎴 Fortuna (cartas)</h2>
-  <p>Casas marcadas como <b>FORTUNA?</b> sorteiam uma carta aleatória, que pode:</p>
+  <!-- ===================== CARTAS (ATUALIZADO) ===================== -->
+  <h2>🎴 Fortuna (cartas) <span class="tag-novo">ATUALIZADO</span></h2>
+  <p>Casas marcadas como <b>FORTUNA?</b> sorteiam uma carta aleatória. As cartas têm <b>fundo colorido</b> para identificar rapidamente:</p>
   <ul>
-    <li>Dar ou tirar dinheiro do jogador;</li>
-    <li>Fazer todos pagarem a você (ou você pagar a todos);</li>
-    <li>Mandar para a prisão;</li>
-    <li>Dar um <b>Habeas Corpus</b> (carta para sair da prisão quando quiser);</li>
-    <li>Levar de volta ao INÍCIO com salário;</li>
-    <li><b>💥 Carta do Hacker</b> — você perde <b>metade do saldo</b>. Se ficar negativo, o jogo oferece vender suas propriedades ao banco pelo preço inicial para continuar.</li>
+    <li><b style="color:#43a047">🟢 Cartas de BÔNUS (verde):</b> dão dinheiro, salário, Habeas Corpus, voltar ao Início com salário, ou todos pagarem a você.</li>
+    <li><b style="color:#d62d2d">🔴 Cartas de ÔNUS (vermelho):</b> tiram dinheiro, mandam para a prisão, fazem você pagar a todos, ou a <b>💥 Carta do Hacker</b>.</li>
   </ul>
-
-  <h2>🚓 Prisão e Férias</h2>
+  <p>As cartas têm <b>temas regionais do RN</b>: Carnatal, Fortaleza dos Reis Magos, Mossoró, Pipa, Pirangi do Norte, Tibau, Areia Branca, Galinhos, Ponta Negra, entre outros. Alguns exemplos:</p>
   <ul>
-    <li><b>Prisão (Camburão):</b> você fica 2 rodadas preso. Pode pagar <b>R$ 200.000</b> de fiança para sair antes, ou usar um <b>Habeas Corpus</b>.</li>
+    <li>Ganhou o prêmio de melhor torcedor no estádio <b>Arena das Dunas</b> — receba R$ 60.000;</li>
+    <li>Seu petróleo brotou no quintal em <b>Mossoró</b> — receba R$ 200.000;</li>
+    <li>Ganhou a corrida de jangadas em <b>Pirangi do Norte</b> — receba R$ 75.000;</li>
+    <li>Foi no <b>Beco da Lama</b> e perdeu a carteira — perdeu R$ 50.000;</li>
+    <li>Fiscalização! Vá direto para a prisão;</li>
+    <li>💥 <b>Carta do Hacker</b> — você perde <b>metade do saldo</b>.</li>
+  </ul>
+  <div class="box">💡 O histórico mostra 🍀 (bônus) ou 💸 (ônus) antes do texto da carta, para você saber na hora se foi boa ou ruim.</div>
+
+  <!-- ===================== PRISÃO E FÉRIAS (ATUALIZADO) ===================== -->
+  <h2>🚓 Prisão e Férias <span class="tag-novo">ATUALIZADO</span></h2>
+  <ul>
+    <li><b>Prisão (Camburão):</b> você fica <b>2 rodadas</b> preso. A cada rodada você escolhe:
+      <ul>
+        <li><b>1ª rodada:</b> pagar <b>R$ 200.000</b> de fiança e jogar normalmente, usar um <b>Habeas Corpus</b>, ou <b>ficar preso</b> (perde a vez);</li>
+        <li><b>2ª rodada:</b> pagar <b>R$ 50.000</b> de fiança e jogar normalmente, usar um <b>Habeas Corpus</b>, ou <b>ficar preso</b> (paga R$ 50.000 automaticamente e sai).</li>
+      </ul>
+    </li>
+    <li>Você tem <b>30 segundos</b> para decidir. Se não decidir, fica preso automaticamente.</li>
     <li><b>Férias:</b> fica 2 rodadas sem jogar (aproveite o descanso).</li>
   </ul>
+  <div class="box">💡 O <b>Habeas Corpus</b> é uma carta especial guardada com você: pode ser usada a qualquer momento em que você for preso, e sai da prisão imediatamente.</div>
 
-  <h2>💥 Falência</h2>
-  <p>Se o saldo ficar negativo, o jogo oferece <b>vender todas as suas propriedades ao banco pelo preço inicial</b> para continuar. Se você recusar (ou se mesmo vendendo tudo ainda ficar negativo), você <b>fali e sai da partida</b> — suas propriedades voltam ao banco e ficam disponíveis para os outros comprarem.</p>
-  <div class="box">💡 <b>Dica:</b> vender tudo ao banco pelo preço inicial costuma ser melhor do que falir, porque você mantém o caixa e pode reconstruir seu patrimônio depois.</div>
+  <!-- ===================== FALÊNCIA (ATUALIZADO) ===================== -->
+  <h2>💥 Falência <span class="tag-novo">ATUALIZADO</span></h2>
+  <p>Se o seu saldo ficar <b>negativo</b>, o jogo faz o seguinte <b>automaticamente</b>:</p>
+  <ol>
+    <li><b>Vende todas as suas propriedades ao banco pelo preço inicial</b> (sem perguntar, é automático) e soma esse valor ao seu saldo.</li>
+    <li>Se mesmo assim o saldo continuar negativo, você <b>fali e sai da partida</b>. Suas propriedades voltam ao banco e ficam disponíveis para os outros comprarem.</li>
+  </ol>
+  <div class="box alerta">🔴 <b>Importante:</b> a venda ao banco é <b>automática</b> — o jogo não pergunta se você quer vender. Por isso, evite chegar ao saldo negativo: você perde <b>tudo</b> pelo preço inicial (sem casas, sem hotel, sem valorização).</div>
+  <div class="box ok">🟢 <b>Dica:</b> antes de correr o risco de falir, <b>negocie</b> ou <b>hipoteque</b> uma propriedade para levantar caixa. Hipotecar rende 50% do preço na hora e pode salvar você.</div>
 
+  <!-- ===================== FIM DE JOGO ===================== -->
   <h2>🏆 Fim de jogo</h2>
   <p>Quando sobra só <b>um jogador ativo</b>, ele vence. Aparece o resumo com <b>patrimônio final</b>, <b>ganhos</b> e <b>perdas</b> de cada jogador.</p>
 
+  <!-- ===================== MODOS ===================== -->
   <h2>🌐 Modos de jogo</h2>
   <ul>
     <li><b>🤖 Potiguar084:</b> você contra a IA (1 humano + até 7 IAs).</li>
-    <li><b>🌐 Online:</b> crie uma sala (código de 4 letras) ou entre na sala de um amigo. Até 8 jogadores.</li>
+    <li><b>🌐 Online:</b> crie uma sala (código de 4 letras) ou entre na sala de um amigo. Até 8 jogadores. Tem <b>chat na sala de espera</b>.</li>
     <li><b>👥 Multiplayer local:</b> vários jogadores no mesmo aparelho, passando o turno.</li>
   </ul>
 
+  <!-- ===================== RECONEXÃO (NOVO) ===================== -->
+  <h2>📡 Conexão perdida e Reconexão <span class="tag-novo">NOVO</span></h2>
+  <ul>
+    <li>Se você perder a conexão no modo online, seu jogador fica <b>offline</b>, mas <b>volta automaticamente</b> ao jogo assim que a internet retornar (com o mesmo apelido e a mesma posição).</li>
+    <li>Se for a <b>sua vez</b> e você estiver offline há <b>mais de 20 segundos</b>, a vez é <b>pulada automaticamente</b> para o próximo jogador.</li>
+    <li>Salas com todos os jogadores offline por <b>10 minutos</b> são encerradas.</li>
+    <li>Você pode fechar o navegador e voltar depois: o jogo reconecta pelo mesmo aparelho.</li>
+  </ul>
+
+  <!-- ===================== ESPECTADORES (NOVO) ===================== -->
+  <h2>👀 Espectadores e Vagas <span class="tag-novo">NOVO</span></h2>
+  <ul>
+    <li>Se a sala já tiver <b>8 jogadores</b>, quem tentar entrar vira <b>espectador</b> (assiste à partida sem jogar).</li>
+    <li>Se um jogador <b>sair ou falir</b>, um <b>espectador assume a vaga</b>:
+      <ul>
+        <li>Herda a <b>cor</b> e a <b>posição</b> do jogador que saiu;</li>
+        <li>Herda o <b>dinheiro</b> do jogador que saiu (se ele saiu com saldo positivo);</li>
+        <li>Se o jogador faliu (saldo zero), o espectador entra com <b>R$ 2.560.000</b> (saldo inicial).</li>
+      </ul>
+    </li>
+  </ul>
+  <div class="box">💡 Quer jogar com os amigos mas a sala tá cheia? Entre como espectador — se alguém sair, você assume a vaga na hora.</div>
+
+  <!-- ===================== REGRAS RÁPIDAS ===================== -->
   <h2>📌 Regras rápidas (resumo)</h2>
   <ul>
     <li>💰 Saldo inicial: <b>R$ 2.560.000</b></li>
     <li>💵 Salário ao passar no INÍCIO: <b>R$ 200.000</b></li>
     <li>🏠 Aluguel sem casa: <b>10% do preço</b> (dobra por casa)</li>
     <li>🏨 Hotel: <b>32× o valor base</b></li>
-    <li>🏦 Hipoteca: <b>50%</b> / Resgate: <b>55%</b></li>
-    <li>🚓 Fiança da prisão: <b>R$ 200.000</b></li>
+    <li>🏢 Empresa: <b>R$ 80.000 × dados</b> (ou <b>R$ 160.000 × dados</b> com monopólio das 6)</li>
+    <li>🏦 Hipoteca: <b>50%</b> / Resgate: <b>55%</b> (volta ao banco se não resgatar)</li>
+    <li>🚓 Fiança da prisão: <b>R$ 200.000</b> (1ª rodada) / <b>R$ 50.000</b> (2ª rodada)</li>
     <li>💥 Carta do Hacker: perde <b>metade do saldo</b></li>
+    <li>⏰ Timers: <b>60s</b> rolar · <b>30s</b> decidir comprar · <b>30s</b> decidir prisão</li>
+    <li>🔨 Recusou comprar? <b>Leilão</b> entre todos os jogadores ativos</li>
   </ul>
 
-  <!-- ===== ACESSIBILIDADE: CORES E NÚMEROS ===== -->
-<section id="acessibilidade" style="max-width:760px;margin:30px auto;padding:22px;border-radius:14px;background:#06163d;color:#fff;border:1px solid #00e5ff88;font-family:'Segoe UI',Arial,sans-serif;line-height:1.5">
-  <h2 style="color:#00e5ff;margin-top:0">♿ Acessibilidade: cores e números</h2>
-  <p>No Banco Imobiliário do RN, <b>a cor nunca é a única pista</b>. Cada grupo de propriedades e cada jogador também tem um <b>número</b>, para quem tem daltonismo ou baixa visão conseguir jogar sem depender das cores.</p>
+  <!-- ===================== ACESSIBILIDADE ===================== -->
+  <section id="acessibilidade" style="max-width:800px;margin:30px auto;padding:22px;border-radius:14px;background:#06163d;color:#fff;border:1px solid #00e5ff88;font-family:'Segoe UI',Arial,sans-serif;line-height:1.5">
+    <h2 style="color:#00e5ff;margin-top:0">♿ Acessibilidade: cores, números e recursos</h2>
+    <p>No Banco Imobiliário do RN, <b>a cor nunca é a única pista</b>. Cada grupo de propriedades e cada jogador também tem um <b>número</b>, para quem tem daltonismo ou baixa visão conseguir jogar sem depender das cores.</p>
 
-  <h3 style="color:#ffe36b">🏘️ Grupos de propriedades</h3>
-  <p>O número aparece dentro da faixa colorida no topo de cada casa do tabuleiro.</p>
-  <table style="width:100%;border-collapse:collapse;background:#ffffff10;border-radius:8px;overflow:hidden">
-    <thead>
-      <tr style="background:#0f4aa8">
-        <th style="padding:8px">Nº</th><th style="padding:8px">Cor</th><th style="padding:8px;text-align:left">Propriedades</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td style="padding:8px;text-align:center"><b>1</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#d6409f;vertical-align:middle;border:1px solid #fff"></span> Rosa</td><td style="padding:8px">Tirol, Petrópolis</td></tr>
-      <tr><td style="padding:8px;text-align:center"><b>2</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#7b3fa0;vertical-align:middle;border:1px solid #fff"></span> Roxo</td><td style="padding:8px">Av. Rio Branco, Av. Deodoro da Fonseca</td></tr>
-      <tr><td style="padding:8px;text-align:center"><b>3</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#f28c1e;vertical-align:middle;border:1px solid #fff"></span> Laranja</td><td style="padding:8px">Praça Cívica, Praça do Relógio, Av. Afonso Pena</td></tr>
-      <tr><td style="padding:8px;text-align:center"><b>4</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#f2c500;vertical-align:middle;border:1px solid #fff"></span> Amarelo</td><td style="padding:8px">Ponta Negra, Praia do Meio, Redinha</td></tr>
-      <tr><td style="padding:8px;text-align:center"><b>5</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#d62d2d;vertical-align:middle;border:1px solid #fff"></span> Vermelho</td><td style="padding:8px">Av. Roberto Freire, Rua Princesa Isabel, Av. Salgado Filho</td></tr>
-      <tr><td style="padding:8px;text-align:center"><b>6</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#7ccc5a;vertical-align:middle;border:1px solid #fff"></span> Verde-claro</td><td style="padding:8px">Av. Hermes da Fonseca, Av. Prudente de Morais</td></tr>
-      <tr><td style="padding:8px;text-align:center"><b>7</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#2e8b3d;vertical-align:middle;border:1px solid #fff"></span> Verde-escuro</td><td style="padding:8px">Parrachos de Maracajaú, Ponte Newton Navarro, Av. Moema Tinoco</td></tr>
-      <tr><td style="padding:8px;text-align:center"><b>8</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#3ba0d8;vertical-align:middle;border:1px solid #fff"></span> Azul</td><td style="padding:8px">Rua Chile, Ganho do Igapó, Viaduto do Quarto Centenário</td></tr>
-      <tr><td style="padding:8px;text-align:center"><b>9</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#222;vertical-align:middle;border:1px solid #fff"></span> Preto</td><td style="padding:8px">Empresas: Cosern, CaboTelecom, Mina Brejuí, Minas de Sal de Macau, Parque Eólico, Caern</td></tr>
-    </tbody>
-  </table>
-  <p style="font-size:14px;color:#7fdcff">Para construir casas, você precisa ter <b>todas</b> as propriedades com o mesmo número.</p>
+    <h3 style="color:#ffe36b">🏘️ Grupos de propriedades</h3>
+    <p>O número aparece dentro da faixa colorida no topo de cada casa do tabuleiro.</p>
+    <table style="width:100%;border-collapse:collapse;background:#ffffff10;border-radius:8px;overflow:hidden">
+      <thead>
+        <tr style="background:#0f4aa8">
+          <th style="padding:8px">Nº</th><th style="padding:8px">Cor</th><th style="padding:8px;text-align:left">Propriedades</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td style="padding:8px;text-align:center"><b>1</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#d6409f;vertical-align:middle;border:1px solid #fff"></span> Rosa</td><td style="padding:8px">Tirol, Petrópolis</td></tr>
+        <tr><td style="padding:8px;text-align:center"><b>2</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#7b3fa0;vertical-align:middle;border:1px solid #fff"></span> Roxo</td><td style="padding:8px">Av. Rio Branco, Av. Deodoro da Fonseca</td></tr>
+        <tr><td style="padding:8px;text-align:center"><b>3</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#f28c1e;vertical-align:middle;border:1px solid #fff"></span> Laranja</td><td style="padding:8px">Praça Cívica, Praça do Relógio, Av. Afonso Pena</td></tr>
+        <tr><td style="padding:8px;text-align:center"><b>4</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#f2c500;vertical-align:middle;border:1px solid #fff"></span> Amarelo</td><td style="padding:8px">Ponta Negra, Praia do Meio, Redinha</td></tr>
+        <tr><td style="padding:8px;text-align:center"><b>5</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#d62d2d;vertical-align:middle;border:1px solid #fff"></span> Vermelho</td><td style="padding:8px">Av. Roberto Freire, Rua Princesa Isabel, Av. Salgado Filho</td></tr>
+        <tr><td style="padding:8px;text-align:center"><b>6</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#7ccc5a;vertical-align:middle;border:1px solid #fff"></span> Verde-claro</td><td style="padding:8px">Av. Hermes da Fonseca, Av. Prudente de Morais</td></tr>
+        <tr><td style="padding:8px;text-align:center"><b>7</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#2e8b3d;vertical-align:middle;border:1px solid #fff"></span> Verde-escuro</td><td style="padding:8px">Parrachos de Maracajaú, Ponte Newton Navarro, Av. Moema Tinoco</td></tr>
+        <tr><td style="padding:8px;text-align:center"><b>8</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#3ba0d8;vertical-align:middle;border:1px solid #fff"></span> Azul</td><td style="padding:8px">Rua Chile, Ganho do Igapó, Viaduto do Quarto Centenário</td></tr>
+        <tr><td style="padding:8px;text-align:center"><b>9</b></td><td style="padding:8px"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:#222;vertical-align:middle;border:1px solid #fff"></span> Preto</td><td style="padding:8px">Empresas: Cosern, CaboTelecom, Mina Brejuí, Minas de Sal de Macau, Parque Eólico, Caern</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:14px;color:#7fdcff">Para construir casas, você precisa ter <b>todas</b> as propriedades com o mesmo número.</p>
 
-  <h3 style="color:#ffe36b">♟️ Peões dos jogadores</h3>
-  <p>Cada jogador escolhe uma cor, e duas pessoas não podem ter a mesma. Além da cor, <b>cada peão tem um número</b>, que é a ordem do jogador na partida (1º, 2º, 3º…). O mesmo número aparece na bolinha ao lado do nome no ranking.</p>
-  <p>
-    <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#212121;border:2px solid #fff;vertical-align:middle"></span> Preta</span>
-    <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#ec407a;border:2px solid #fff;vertical-align:middle"></span> Rosa</span>
-    <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#e53935;border:2px solid #fff;vertical-align:middle"></span> Vermelha</span>
-    <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#fdd835;border:2px solid #fff;vertical-align:middle"></span> Amarela</span>
-    <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#1e88e5;border:2px solid #fff;vertical-align:middle"></span> Azul</span>
-    <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#8e24aa;border:2px solid #fff;vertical-align:middle"></span> Roxa</span>
-    <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#43a047;border:2px solid #fff;vertical-align:middle"></span> Verde</span>
-    <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#fb8c00;border:2px solid #fff;vertical-align:middle"></span> Laranja</span>
-  </p>
+    <h3 style="color:#ffe36b">♟️ Peões dos jogadores</h3>
+    <p>Cada jogador escolhe uma cor, e duas pessoas não podem ter a mesma. Além da cor, <b>cada peão tem um número</b>, que é a ordem do jogador na partida (1º, 2º, 3º…). O mesmo número aparece na bolinha ao lado do nome no ranking.</p>
+    <p>
+      <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#212121;border:2px solid #fff;vertical-align:middle"></span> Preta</span>
+      <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#ec407a;border:2px solid #fff;vertical-align:middle"></span> Rosa</span>
+      <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#e53935;border:2px solid #fff;vertical-align:middle"></span> Vermelha</span>
+      <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#fdd835;border:2px solid #fff;vertical-align:middle"></span> Amarela</span>
+      <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#1e88e5;border:2px solid #fff;vertical-align:middle"></span> Azul</span>
+      <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#8e24aa;border:2px solid #fff;vertical-align:middle"></span> Roxa</span>
+      <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#43a047;border:2px solid #fff;vertical-align:middle"></span> Verde</span>
+      <span style="display:inline-block;margin:3px 6px;"><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:#fb8c00;border:2px solid #fff;vertical-align:middle"></span> Laranja</span>
+    </p>
 
-  <h3 style="color:#ffe36b">🔍 Outros recursos</h3>
-  <ul>
-    <li><b>Ver detalhes de uma casa:</b> clique em qualquer casa do tabuleiro ou use <b>Tab</b> e depois <b>Enter</b>/<b>Espaço</b>. Abre um cartão grande com o grupo, o preço, o dono e a tabela de aluguel.</li>
-    <li><b>Tempo extra nos avisos:</b> no painel de acessibilidade, dá para deixar os avisos na tela por mais tempo (1x, 2x ou 3x).</li>
-    <li><b>Libras:</b> o botão do VLibras, no canto da tela, traduz os textos para a Língua Brasileira de Sinais.</li>
-    <li><b>Leitores de tela:</b> o histórico e os dados são anunciados automaticamente.</li>
-  </ul>
-</section>
+    <h3 style="color:#ffe36b">🎨 Cartas Bônus e Ônus (cores)</h3>
+    <p>As cartas de Fortuna usam <b>cor de fundo</b> e <b>ícone</b> para identificar rapidamente se são boas ou ruins:</p>
+    <ul>
+      <li><b style="color:#43a047">🟢 Bônus (verde):</b> cartas que dão dinheiro, salário, Habeas Corpus, voltar ao Início ou todos pagarem a você. No histórico aparecem com 🍀.</li>
+      <li><b style="color:#d62d2d">🔴 Ônus (vermelho):</b> cartas que tiram dinheiro, mandam para a prisão, fazem você pagar a todos, ou a Carta do Hacker. No histórico aparecem com 💸.</li>
+    </ul>
 
+    <h3 style="color:#ffe36b">⏰ Timer visível</h3>
+    <p>O <b>contador de tempo</b> aparece grande no centro do tabuleiro, em amarelo, mostrando quantos segundos você ainda tem para agir (rolar dados, decidir compra ou decidir na prisão).</p>
+
+    <h3 style="color:#ffe36b">💬 Avisos grandes no centro</h3>
+    <p>Quando algo importante acontece (salário, prisão, férias, falência, restituição, Receita Federal), um <b>aviso grande</b> aparece no centro do tabuleiro com <b>emoji + cor + texto</b>. A <b>prisão</b> tem um aviso especial que <b>cobre a tela inteira</b>.</p>
+
+    <h3 style="color:#ffe36b">💬 Chat da sala de espera</h3>
+    <p>No modo online, a sala de espera tem <b>chat</b> com as últimas 50 mensagens. O chat tem <b>anti-spam</b> (700 ms entre mensagens) e <b>anúncio automático</b> para leitores de tela.</p>
+
+    <h3 style="color:#ffe36b">🔍 Outros recursos</h3>
+    <ul>
+      <li><b>Ver detalhes de uma casa:</b> clique em qualquer casa do tabuleiro ou use <b>Tab</b> e depois <b>Enter</b>/<b>Espaço</b>. Abre um cartão grande com o grupo, o preço, o dono e a tabela de aluguel.</li>
+      <li><b>Tempo extra nos avisos:</b> no painel de acessibilidade, dá para deixar os avisos na tela por mais tempo (1x, 2x ou 3x).</li>
+      <li><b>Libras:</b> o botão do VLibras, no canto da tela, traduz os textos para a Língua Brasileira de Sinais.</li>
+      <li><b>Leitores de tela:</b> o histórico (<code>role="log"</code> com <code>aria-live="polite"</code>), os dados e o chat são anunciados automaticamente.</li>
+      <li><b>Histórico colorido:</b> as cartas de bônus têm fundo verde claro e as de ônus fundo vermelho claro no histórico, para leitura rápida.</li>
+    </ul>
+  </section>
+
+  <!-- ===================== BOTÕES ===================== -->
   <div style="text-align:center;margin-top:30px;">
     <button class="baixar" onclick="baixarManual()">⬇️ Baixar manual em .txt</button><br>
     <a href="index.html" class="voltar">🏠 Voltar ao jogo</a>
   </div>
+
+  <!-- ===================== RODAPÉ (ES@ / ERICA SANTOS) ===================== -->
+  <footer class="rodape">
+    ES@2026 - Banco Imobiliário RN - Jogos Educacionais
+    <small>
+      Feito por <b>Erica Santos</b> — Graduanda em Gestão de Tecnologia da Informação
+      e Tecnólogo em Informática pelo IFRN · Graduanda em Pedagogia · Rio Grande do Norte
+    </small>
+  </footer>
 </div>
 
 <div vw class="enabled"><div vw-access-button class="active"></div>
@@ -187,18 +310,23 @@
 <script>new window.VLibras.Widget('https://vlibras.gov.br/app');</script>
 
 <script src="carrossel.js"></script>
-<script src="sons.js"></script>                <!-- NOVO: ANTES do game.js -->
-<script src="acessibilidade.js"></script>      <!-- NOVO -->
+<script src="sons.js"></script>
+<script src="acessibilidade.js"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script src="game.js"></script>
 
 <script>
 function baixarManual(){
-  const texto = `BANCO IMOBILIÁRIO DO RN — MANUAL DE REGRAS
-================================================
+  const texto = `BANCO IMOBILIÁRIO DO RN — MANUAL OFICIAL DE REGRAS (v4)
+==========================================================
+ES@2026 - Banco Imobiliário RN - Jogos Educacionais
+Feito por Erica Santos — Graduanda em Gestão de Tecnologia da Informação
+e Tecnólogo em Informática pelo IFRN · Graduanda em Pedagogia · Rio Grande do Norte
+==========================================================
 
 OBJETIVO
-Ser o último jogador ativo. Quem falir ou sair está eliminado.
+Ser o último jogador ativo. Quem falir (saldo negativo e sem conseguir
+pagar) ou sair está eliminado. O último que sobrar vence.
 
 SALDO INICIAL
 R$ 2.560.000 por jogador.
@@ -210,12 +338,20 @@ TURNO
 4. Encerrar vez.
 5. Dupla (6+6) permite rolar de novo.
 
+TEMPO DE DECISÃO (TIMERS)
+- Rolar os dados: 60 segundos. Se não rolar, o sistema rola automaticamente.
+- Decidir comprar: 30 segundos. Se não decidir, a compra é recusada
+  automaticamente e o leilão começa.
+- Decidir na prisão: 30 segundos. Se não decidir, fica preso e perde a vez.
+- O contador ⏰ aparece grande no centro do tabuleiro.
+
 PROPRIEDADES
 - Casa sem dono: pode comprar pelo preço inicial.
 - Aluguel sem casa: 10% do preço.
 - Aluguel por casa: dobra a cada casa (20%, 40%, 80%, 160%).
 - Hotel (5 construções): 32x o valor base (320%).
 - Empresas: R$ 80.000 x valor dos dados.
+- Monopólio de empresas (todas as 6): R$ 160.000 x valor dos dados.
 - Propriedade hipotecada NÃO cobra aluguel.
 
 CONSTRUIR
@@ -225,23 +361,45 @@ CONSTRUIR
 HIPOTECAR
 - Hipotecar rende 50% do preço.
 - Resgatar custa 55% do preço.
+- ATENÇÃO: se não resgatar até a sua próxima vez, a propriedade volta
+  automaticamente ao banco (perde casas e hotel) e fica à venda.
+
+LEILÃO
+- Quando um jogador recusa comprar (ou o tempo de decisão esgota),
+  abre-se um leilão entre todos os jogadores ativos.
+- Cada jogador dá um lance único (ou desiste).
+- O maior lance leva a propriedade pelo valor ofertado.
+- Se ninguém der lance maior que zero, a propriedade fica no banco.
+- A vez só passa depois que o leilão termina.
+- O lance não pode ultrapassar o saldo em dinheiro do jogador.
 
 NEGOCIAR
 - Trocar propriedades e/ou dinheiro com qualquer jogador ativo.
 
-FORTUNA (cartas)
-- Ganhos/perdas, todos pagam/te pagam, prisão, Habeas Corpus,
-  voltar ao INÍCIO com salário, ou Carta do Hacker (perde metade do saldo).
+FORTUNA (CARTAS)
+- Cartas de BÔNUS (verde, 🍀): dão dinheiro, salário, Habeas Corpus,
+  voltar ao Início com salário, ou todos pagarem a você.
+- Cartas de ÔNUS (vermelho, 💸): tiram dinheiro, mandam para a prisão,
+  fazem você pagar a todos, ou a Carta do Hacker.
+- Temas regionais do RN: Carnatal, Fortaleza dos Reis Magos, Mossoró,
+  Pipa, Pirangi do Norte, Tibau, Areia Branca, Galinhos, Ponta Negra, etc.
+- Carta do Hacker: perde METADE do saldo atual.
 
 PRISÃO E FÉRIAS
-- Prisão: 2 rodadas. Fiança R$ 200.000 ou Habeas Corpus.
+- Prisão (Camburão): 2 rodadas preso.
+  * 1ª rodada: fiança de R$ 200.000, Habeas Corpus, ou ficar preso.
+  * 2ª rodada: fiança de R$ 50.000, Habeas Corpus, ou ficar preso
+    (paga R$ 50.000 automaticamente e sai).
+  * 30 segundos para decidir. Se não decidir, fica preso.
 - Férias: 2 rodadas sem jogar.
 
 FALÊNCIA
-- Saldo negativo: o jogo oferece vender todas as propriedades ao banco
-  pelo preço inicial para continuar.
-- Se recusar ou continuar negativo após vender: FALI e sai da partida.
+- Saldo negativo: o jogo vende AUTOMATICAMENTE todas as suas
+  propriedades ao banco pelo preço inicial (sem perguntar) e soma
+  ao seu saldo.
+- Se mesmo assim continuar negativo: FALI e sai da partida.
 - Propriedades voltam ao banco e ficam disponíveis.
+- DICA: negocie ou hipoteque antes de chegar ao negativo.
 
 FIM DE JOGO
 - Sobrou 1 jogador ativo = vencedor.
@@ -249,17 +407,53 @@ FIM DE JOGO
 
 MODOS
 - Potiguar084: você contra IA (até 7 IAs).
-- Online: salas com código de 4 letras, até 8 jogadores.
+- Online: salas com código de 4 letras, até 8 jogadores, com chat.
 - Multiplayer local: vários no mesmo aparelho.
 
-REGISTRO RÁPIDO
+CONEXÃO PERDIDA E RECONEXÃO
+- Perdeu a conexão? Fica offline, mas volta automaticamente ao jogo
+  quando a internet retornar (mesmo apelido e posição).
+- Se for a sua vez e estiver offline há mais de 20 segundos,
+  a vez é pulada automaticamente.
+- Salas com todos offline por 10 minutos são encerradas.
+
+ESPECTADORES E VAGAS
+- Sala cheia (8 jogadores)? Quem entrar vira espectador.
+- Se um jogador sair ou falir, um espectador assume a vaga:
+  * Herda cor e posição do jogador que saiu.
+  * Herda o dinheiro se o jogador saiu com saldo positivo.
+  * Se o jogador faliu (saldo zero), entra com R$ 2.560.000.
+
+ACESSIBILIDADE
+- A cor nunca é a única pista: cada grupo tem número (1 a 9)
+  e cada peão tem número (ordem do jogador).
+- Cartas bônus (verde, 🍀) e ônus (vermelho, 💸) no histórico.
+- Timer visível no centro do tabuleiro.
+- Avisos grandes no centro (salário, prisão, férias, falência).
+- Aviso de prisão cobre a tela inteira.
+- Chat com anti-spam (700ms) e anúncio para leitores de tela.
+- Histórico com role="log" e aria-live="polite".
+- VLibras disponível no canto da tela.
+- Tempo extra nos avisos (1x, 2x, 3x) no painel de acessibilidade.
+
+REGRAS RÁPIDAS
 - Saldo inicial: R$ 2.560.000
 - Salário: R$ 200.000
 - Aluguel sem casa: 10%
 - Hotel: 32x
-- Hipoteca: 50% / Resgate: 55%
-- Fiança: R$ 200.000
+- Empresa: R$ 80.000 x dados (ou R$ 160.000 x dados com monopólio)
+- Hipoteca: 50% / Resgate: 55% (volta ao banco se não resgatar)
+- Fiança: R$ 200.000 (1ª rodada) / R$ 50.000 (2ª rodada)
 - Carta do Hacker: perde metade do saldo
+- Timers: 60s rolar · 30s decidir comprar · 30s decidir prisão
+- Recusou comprar? Leilão entre todos os jogadores ativos
+
+----------------------------------------------------------
+ES@2026 - Banco Imobiliário RN - Jogos Educacionais
+Feito por Erica Santos — Graduanda em Gestão de Tecnologia da Informação
+e Tecnólogo em Informática pelo IFRN · Graduanda em Pedagogia
+Rio Grande do Norte
+----------------------------------------------------------
 `;
   const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
