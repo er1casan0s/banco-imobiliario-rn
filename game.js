@@ -2018,6 +2018,38 @@ socket.on('expulsoPorNovaConexao', () => {
 });
 
 
+
+// ===== MODO CLARO (TEMA DIA) =====
+function alternarTema() {
+  const body = document.body;
+  const btn = document.getElementById('btnTema');
+  
+  // Liga/desliga a classe do tema
+  body.classList.toggle('tema-claro');
+  
+  // Verifica se ficou no modo claro
+  const ehClaro = body.classList.contains('tema-claro');
+  
+  // Salva a escolha no navegador para não perder ao recarregar
+  localStorage.setItem('temaClaro', ehClaro ? '1' : '0');
+  
+  // Muda o ícone
+  btn.textContent = ehClaro ? '🌙' : '☀️';
+}
+
+// Verifica a preferência do usuário assim que a página carrega
+document.addEventListener('DOMContentLoaded', () => {
+  const prefereClaro = localStorage.getItem('temaClaro') === '1';
+  const btn = document.getElementById('btnTema');
+  
+  if (prefereClaro) {
+    document.body.classList.add('tema-claro');
+    if (btn) btn.textContent = '🌙';
+  } else {
+    if (btn) btn.textContent = '☀️';
+  }
+});
+
 // ===== RECONEXÃO =====
 // bloqueou a tela / caiu a internet: volta sozinho, sem perguntar
 socket.on('connect', () => {

@@ -370,3 +370,104 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 .cell.comprada {
   animation: pularEBrilhar 1s ease-in-out;
 }
+
+/* ============================================================
+   MODO CLARO (TEMA DIA)
+   ============================================================ */
+
+/* Fundo geral da página */
+body.tema-claro {
+  background: #f0f4f8; /* Fundo cinza bem claro */
+  background-image: none; /* Remove as linhas de grade neon */
+  color: #10244d; /* Texto escuro */
+}
+
+/* Caixas principais (Tela inicial, Sala de espera, Ranking) */
+body.tema-claro #setup,
+body.tema-claro #lobby,
+body.tema-claro aside,
+body.tema-claro #modalRanking .sheet,
+body.tema-claro .aviso .av-box,
+body.tema-claro .ap-box {
+  background: #ffffff;
+  border-color: #b0c4de;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  color: #10244d;
+}
+
+/* Textos que eram azul claro/neon agora viram azul escuro */
+body.tema-claro .tag,
+body.tema-claro aside h3,
+body.tema-claro #modalRanking h3,
+body.tema-claro .av-txt,
+body.tema-claro .manual h2 {
+  color: #0b6fd6;
+}
+
+/* Tabuleiro */
+body.tema-claro .board {
+  background: #e2eaf4;
+  border-color: #0a3d8f;
+}
+
+/* Casas do tabuleiro */
+body.tema-claro .cell {
+  background: #ffffff;
+  border-color: #c0d0e0;
+  color: #10244d;
+}
+body.tema-claro .cell b {
+  text-shadow: none;
+}
+body.tema-claro .cell.s {
+  background: #e0f0ff;
+  color: #0b6fd6;
+}
+body.tema-claro .own {
+  text-shadow: none;
+  color: #10244d;
+}
+
+/* Botões que eram escuros (Hipotecar, Negociar etc) precisam de um ajuste sutil para não sumirem */
+body.tema-claro #botoes button {
+  color: #fff; /* Texto branco nos botões coloridos */
+}
+body.tema-claro #botoes #bRoll {
+  color: #10244d; /* O de rolar dados continua escuro */
+}
+body.tema-claro #botoes button:disabled {
+  background: #d1d9e6;
+  color: #8393b5;
+}
+
+/* Modal de cartas (Fortuna) */
+body.tema-claro .carta {
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+body.tema-claro .carta.bonus {
+  background: #e8f5e9; border-color: #2e9e3f; color: #0d3b17;
+}
+body.tema-claro .carta.onus {
+  background: #ffebee; border-color: #d62d2d; color: #4a0d0d;
+}
+
+/* Histórico */
+body.tema-claro .lg {
+  background: #ffffff;
+  color: #10244d;
+  border-color: #0b6fd6;
+}
+
+/* Inputs */
+body.tema-claro input, body.tema-claro select {
+  background: #f8fafc;
+  color: #10244d;
+  border: 1px solid #b0c4de;
+}
+
+/* Ajuste do botão de tema para ficar escuro quando no modo claro */
+body.tema-claro #btnTema {
+  background: #10244d;
+  color: #fff;
+  border-color: #10244d;
+}
