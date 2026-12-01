@@ -125,58 +125,57 @@ function ask(titulo, corpo, botoes = ['OK'], tema = null) {
 
 async function perguntarDoacao() {
   return new Promise(res => {
-    // Cria a janela modal
-    const modal = document.getElementById('modal');
-    const carta = modal.querySelector('.carta');
-    const mt = document.getElementById('mt');
-    const mb = document.getElementById('mb');
-    const mbtn = document.getElementById('mbtn');
+    const carta = document.getElementById('cartaElemento');
+    const frente = carta.querySelector('.carta-frente');
 
-    // Limpa estilos antigos
-    carta.classList.remove('bonus', 'onus');
-    mt.innerHTML = '🚪 Sair da Partida';
-    mt.style.color = '#d62d2d';
+    carta.classList.remove('virada');
+    frente.classList.remove('bonus', 'onus');
+    frente.style.background = '#fff';
+    frente.style.color = '#10244d';
+    frente.style.borderColor = '#1d6fc4';
 
-    // Monta o HTML do corpo (as opções)
-    mb.innerHTML = `
+    document.getElementById('mt').innerHTML = '🚪 Sair da Partida';
+    document.getElementById('mt').style.color = '#d62d2d';
+
+    document.getElementById('mb').innerHTML = `
       <p style="margin-bottom:12px">Você está abandonando a partida.<br>O que deseja fazer com seus bens?</p>
       <div style="display:flex; flex-direction:column; gap:8px">
-        <button onclick="resDoacao('todos')" style="background:#43c04a; color:#fff; border:0; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer">🤝 Doar para todos</button>
-        <button onclick="resDoacao('jogador')" style="background:#0b6fd6; color:#fff; border:0; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer">👤 Escolher um jogador</button>
-        <button onclick="resDoacao('banco')" style="background:#f2c500; color:#10244d; border:0; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer">🏦 Vender ao Banco (por 50%)</button>
+        <button onclick="window._resDoacao('todos')" style="background:#43c04a; color:#fff; border:0; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer">🤝 Doar para todos</button>
+        <button onclick="window._resDoacao('jogador')" style="background:#0b6fd6; color:#fff; border:0; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer">👤 Escolher um jogador</button>
+        <button onclick="window._resDoacao('banco')" style="background:#f2c500; color:#10244d; border:0; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer">🏦 Vender ao Banco (por 50%)</button>
       </div>
     `;
 
-    // Se escolher "jogador", precisamos do select
-    window.resDoacao = (escolha) => {
+    document.getElementById('mbtn').innerHTML = '';
+    document.getElementById('modal').hidden = false;
+
+    // Vira a carta após 600ms
+    setTimeout(() => carta.classList.add('virada'), 600);
+
+    window._resDoacao = (escolha) => {
       let alvoId = null;
       if (escolha === 'jogador') {
-        // Pega a lista de jogadores ativos
         const outros = MODO === 'online' ? G.p.filter(x => x.id !== socket.id && !x.out) : G.p.filter((x, i) => i !== G.cur && !x.out);
         if (outros.length === 0) return alert('Não há outros jogadores ativos!');
         
-        // Abre um mini prompt para escolher (simples, sem complicar o CSS)
         let opcoes = outros.map(o => `<option value="${o.id || o.name}">${o.name}</option>`).join('');
-        mb.innerHTML = `
+        document.getElementById('mb').innerHTML = `
           <p>Escolha quem vai receber tudo:</p>
           <select id="selectDoacao" style="width:100%; padding:8px; margin:10px 0; border-radius:8px; border:1px solid #ccc; font-size:16px">
             ${opcoes}
           </select>
-          <button onclick="resDoacao('confirmarJogador')" style="background:#0b6fd6; color:#fff; width:100%; padding:10px; border-radius:8px; border:0; font-weight:bold">Confirmar Doação</button>
+          <button onclick="window._resDoacao('confirmarJogador')" style="background:#0b6fd6; color:#fff; width:100%; padding:10px; border-radius:8px; border:0; font-weight:bold">Confirmar Doação</button>
         `;
         return;
       } else if (escolha === 'confirmarJogador') {
         const sel = document.getElementById('selectDoacao');
         alvoId = sel.options[sel.selectedIndex].value;
-        escolha = 'jogador'; // Reseta o nome
+        escolha = 'jogador';
       }
 
-      modal.hidden = true;
+      document.getElementById('modal').hidden = true;
       res({ acao: escolha, alvoId });
     };
-
-    mbtn.innerHTML = ''; // Esconde os botões antigos do ask()
-    modal.hidden = false;
   });
 }
 

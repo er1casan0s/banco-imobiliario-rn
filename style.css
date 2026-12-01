@@ -154,13 +154,106 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 .rk .inf small{display:block;font-size:11px;margin-top:2px;}
 .rk .tot{font-weight:700;color:#ffe36b;font-size:13px;text-align:right}
 
-/* ===== MODAL ===== */
+/* ===== MODAL ===== 
 #modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
 .carta{background:#fff;color:#10244d;width:min(90vw,340px);border-radius:14px;padding:18px;text-align:center;border:6px solid #1d6fc4;animation:vira .4s}
 #mt{font-weight:800;font-size:20px;margin-bottom:8px;color:#0f4aa8}
 #mb{font-size:16px;margin-bottom:8px;max-height:50vh;overflow:auto}
 #mb select,#mb input{border:1px solid #888;width:100%;margin:3px 0}
-@keyframes vira{from{transform:rotateY(90deg) scale(.6)}to{transform:none}}
+@keyframes vira{from{transform:rotateY(90deg) scale(.6)}to{transform:none}}*/
+/* ============================================================
+   MODAL COM EFEITO FLIP 3D (VIRAR CARTA)
+   ============================================================ */
+
+#modal {
+  position: fixed; inset: 0; background: #000a; 
+  display: flex; align-items: center; justify-content: center; 
+  z-index: 9;
+}
+
+/* A cena cria a profundidade 3D */
+.carta-cena {
+  perspective: 1500px; /* Quanto maior, mais "longe" o 3D parece */
+  width: min(90vw, 340px);
+}
+
+/* A carta em si */
+.carta {
+  position: relative;
+  width: 100%;
+  min-height: 380px; /* Altura mínima para o verso ficar visível */
+  transform-style: preserve-3d; /* Permite que os filhos fiquem no espaço 3D */
+  transition: transform 0.8s cubic-bezier(0.4, 0.0, 0.2, 1);
+  animation: giraEntrada 0.8s ease-out;
+}
+
+/* Quando a classe 'virada' é adicionada, roda 180 graus */
+.carta.virada {
+  transform: rotateY(180deg);
+}
+
+/* As duas faces */
+.carta-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden; /* Esconde a face de trás */
+  -webkit-backface-visibility: hidden; /* Para Safari */
+  border-radius: 14px;
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  padding: 18px;
+  text-align: center;
+}
+
+/* O VERSO (fica de costas inicialmente) */
+.carta-verso {
+  background: linear-gradient(135deg, #0a3d8f, #06163d);
+  border: 6px solid #00e5ff;
+  box-shadow: 0 0 30px #00e5ff88;
+  color: #fff;
+}
+.padrao-verso {
+  font-size: 80px; margin-bottom: 20px;
+  animation: flutuar 2s ease-in-out infinite;
+}
+.texto-verso {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 14px; letter-spacing: 2px;
+  color: #7fdcff; text-shadow: 0 0 10px #00e5ff;
+}
+@keyframes flutuar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* A FRENTE (fica de frente, mas escondida até virar) */
+.carta-frente {
+  background: #fff;
+  color: #10244d;
+  border: 6px solid #1d6fc4;
+  transform: rotateY(180deg); /* Já começa virada para trás */
+  overflow-y: auto;
+}
+
+/* Ajustes para o conteúdo dentro da frente */
+#mt { font-weight: 800; font-size: 20px; margin-bottom: 8px; color: #0f4aa8; }
+#mb { font-size: 16px; margin-bottom: 8px; max-height: 50vh; overflow: auto; }
+#mb select, #mb input { border: 1px solid #888; width: 100%; margin: 3px 0; padding: 8px; border-radius: 6px; }
+
+/* Tema bônus (verde) para o FRENTE */
+.carta-frente.bonus { background: linear-gradient(160deg,#f1fff3,#c8f3cd); border-color:#2e9e3f; color:#0d3b17; }
+.carta-frente.bonus #mt { color:#1b7a2b; }
+.carta-frente.bonus #mbtn button { background:linear-gradient(135deg,#43c04a,#1b6e20); color:#fff; }
+
+/* Tema ônus (vermelho) para o FRENTE */
+.carta-frente.onus { background: linear-gradient(160deg,#fff1f1,#f7c9c9); border-color:#d62d2d; color:#4a0d0d; }
+.carta-frente.onus #mt { color:#b71c1c; }
+.carta-frente.onus #mbtn button { background:linear-gradient(135deg,#e53935,#8a1c1c); color:#fff; }
+
+/* Animação inicial (carta entra voando) */
+@keyframes giraEntrada {
+  from { transform: rotateY(90deg) scale(0.6); opacity: 0; }
+  to { transform: rotateY(0deg) scale(1); opacity: 1; }
+}
 
 /* ===== RESPONSIVO: TABLET E TELAS MÉDIAS ===== */
 @media (max-width:1024px){

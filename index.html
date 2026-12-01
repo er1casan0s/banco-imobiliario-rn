@@ -122,10 +122,26 @@
 
 <!-- MODAL DE CARTAS E AVISOS -->
 <div id="modal" hidden role="dialog" aria-live="true">
-  <div class="carta">
-    <div id="mt"></div><div id="mb"></div><div id="mbtn"></div>
+  <!-- A "cena" que cria a perspectiva 3D -->
+  <div class="carta-cena">
+    <!-- A "carta" que gira -->
+    <div class="carta" id="cartaElemento">
+      
+      <!-- VERSO DA CARTA (aparece primeiro) -->
+      <div class="carta-face carta-verso">
+        <div class="padrao-verso">🎴</div>
+        <div class="texto-verso">BANCO IMOBILIÁRIO DO RN</div>
+      </div>
+
+      <!-- FRENTE DA CARTA (conteúdo real) -->
+      <div class="carta-face carta-frente">
+        <div id="mt"></div><div id="mb"></div><div id="mbtn"></div>
+      </div>
+
+    </div>
   </div>
 </div>
+
 <div style="text-align:center;padding:14px;">
   <a href="manual.html" target="_blank"
      style="color:#7fdcff;text-decoration:none;font-family:Orbitron;font-size:13px;letter-spacing:1px;">
