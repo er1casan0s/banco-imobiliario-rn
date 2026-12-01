@@ -1,6 +1,10 @@
 *{box-sizing:border-box}
 
 [hidden]{display:none!important}
+#jogo[hidden] #btnRankingFlutuante, 
+#jogo[hidden] #modalRanking { 
+  display:none!important; 
+}
 
 body{margin:0;font-family:'Orbitron','Segoe UI',Arial,sans-serif;color:#fff;
   background:linear-gradient(#00e5ff12 1px,transparent 1px) 0 0/40px 40px, linear-gradient(90deg,#00e5ff12 1px,transparent 1px) 0 0/40px 40px, radial-gradient(circle at 50% 20%,#0d4fa8,#050f2b 70%);
@@ -336,9 +340,9 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
    ============================================================ */
 @media (max-width:600px){
   aside{display:none!important}
-  #btnRankingFlutuante{display:flex!important}
+  /* O botão só aparece se NÃO estiver com o atributo hidden (tela inicial) */
+  #btnRankingFlutuante:not([hidden]) { display:flex!important }
 }
-
 /* ============================================================
    ANIMAÇÃO DE COMPRA DA PROPRIEDADE
    ============================================================ */

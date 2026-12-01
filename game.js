@@ -231,7 +231,18 @@ function tabelaResumo(resumo) {
 function resumoLocal() {
   return G.p.map((p, i) => ({ name: p.name, cor: p.cor, patrimonio: patrimonio(p, i), ganho: totalGanho[p.name] || 0, gasto: totalGasto[p.name] || 0, out: !!p.out }));
 }
-function voltarParaInicio() { limparSessao(); location.reload(); }
+function voltarParaInicio() {
+   // 🟢 AQUI: Esconde o botão de ranking
+  const btn = document.getElementById('btnRankingFlutuante');
+  const modal = document.getElementById('modalRanking');
+  if(btn) btn.hidden = true;
+  if(modal) modal.hidden = true;
+  
+  limparSessao(); 
+   location.reload(); 
+  
+  
+  }
 
 async function fimDeJogo(nome, eu, resumo) {
   tocar(eu ? 'vitoria' : 'derrota'); // 🔊
@@ -555,8 +566,13 @@ function iniciar(){
   G.p.forEach(p => { totalGasto[p.name] = 0; totalGanho[p.name] = 0; });
   
   $('#setup').hidden=true; $('#s2').hidden=true; $('#jogo').hidden=false; 
+ 
+   // 🟢 AQUI: Mostra o botão de ranking
+  document.getElementById('btnRankingFlutuante').hidden = false;
+  document.getElementById('modalRanking').hidden = false;
+
   montaTabuleiro(); 
-  turno(); // ESSA LINHA É FUNDAMENTAL PARA INICIAR O JOGO
+  turno(); 
 }
 
 function montaTabuleiro(){

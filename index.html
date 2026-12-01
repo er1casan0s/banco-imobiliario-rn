@@ -134,13 +134,13 @@
 </div>
 
 <!-- BOTÃO FLUTUANTE DE RANKING (só no mobile) -->
-<button id="btnRankingFlutuante" onclick="abrirRanking()"
+<button id="btnRankingFlutuante" onclick="abrirRanking()" hidden
         title="Ver Ranking e Histórico" aria-label="Ver Ranking e Histórico">
   🏆<span class="badge" id="badgeVivos">0</span>
 </button>
 
 <!-- MODAL DESLIZANTE DE RANKING (só no mobile) -->
-<div id="modalRanking" onclick="if(event.target===this) fecharRanking()">
+<div id="modalRanking" hidden onclick="if(event.target===this) fecharRanking()">
   <div class="sheet">
     <h3>🏆 Ranking <button class="fechar" onclick="fecharRanking()" aria-label="Fechar">✕</button></h3>
     <div id="rankMobile"></div>
