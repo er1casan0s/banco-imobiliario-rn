@@ -198,12 +198,16 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 
 /* ===== CARTAS: BÔNUS (verde) e ÔNUS (vermelho) ===== */
 #mt small{display:block;font-size:12px;letter-spacing:2px;margin-top:4px}
+
 .carta.bonus{background:linear-gradient(160deg,#f1fff3,#c8f3cd);border-color:#2e9e3f;color:#0d3b17;box-shadow:0 0 30px #43c04acc}
 .carta.bonus #mt{color:#1b7a2b}
 .carta.bonus #mbtn button{background:linear-gradient(135deg,#43c04a,#1b6e20);color:#fff}
+
 .carta.onus{background:linear-gradient(160deg,#fff1f1,#f7c9c9);border-color:#d62d2d;color:#4a0d0d;box-shadow:0 0 30px #ff5252cc}
 .carta.onus #mt{color:#b71c1c}
 .carta.onus #mbtn button{background:linear-gradient(135deg,#e53935,#8a1c1c);color:#fff}
+
+/* linhas do histórico */
 .lg-bonus{background:#43c04a22}
 .lg-onus{background:#ff525222}
 
@@ -215,6 +219,7 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 .rk .tot .saldo.desce{animation:saldoDesce 1.3s ease-out}
 @keyframes saldoSobe{0%{background:#43c04aaa;transform:scale(1.15)}100%{background:transparent;transform:none}}
 @keyframes saldoDesce{0%{background:#ff5252aa;transform:scale(1.15)}100%{background:transparent;transform:none}}
+
 
 /* ===== CHAT DA SALA DE ESPERA ===== */
 .chat-msg{padding:3px 0;line-height:1.3;word-break:break-word}
@@ -228,7 +233,7 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
    RANKING MOBILE — BOTÃO FLUTUANTE + BOTTOM SHEET
    ============================================================ */
 #btnRankingFlutuante{
-  display:none;
+  display:none;  /* fica escondido no PC */
   position:fixed;
   bottom:18px;
   right:18px;
@@ -322,6 +327,10 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
   padding-right:4px;
 }
 
+/* ============================================================
+   NO MOBILE (TELA PEQUENA): 
+   Esconde o ranking da barra lateral e mostra o botão flutuante
+   ============================================================ */
 @media (max-width:600px){
   aside{display:none!important}
   #btnRankingFlutuante{display:flex!important}
