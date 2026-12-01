@@ -769,7 +769,67 @@ socket.on('acaoCarta', ({ codigo, tipo, v, txt }) => {   // 🆕 recebe txt
     io.to(codigo).emit('atualizarJogo', sala);
     checarVitoria(codigo);
 });
-    
+    socket.on('sairSalaComDoacao', ({ codigo, pid, acao, alvoId }) => {
+        const sala = salas[codigo];
+        if (!sala) return;
+        
+        const idx = sala.jogadores.findIndex(j => j.pid === pid);
+        if (idx === -1) return;
+        
+        const j = sala.jogadores[idx];
+        if (j.out) return;
+
+        // Calcula o valor total dos bens (considerando hipotecas)
+        let totalBens = 0;
+        T.forEach((c, i) => {
+            if (sala.donos[i] === idx) {
+                totalBens += sala.mort[i] ? c.p / 2 : c.p;
+            }
+        });
+
+        // Ação baseada na escolha do jogador
+        if (acao === 'banco') {
+            const valorVenda = Math.floor(totalBens * 0.5);
+            j.money += valorVenda;
+            msg(codigo, `🏦 ${j.name} vendeu todas as propriedades ao Banco por R$ ${valorVenda.toLocaleString('pt-BR')}.`);
+        
+        } else if (acao === 'todos') {
+            const outros = sala.jogadores.filter((x, i) => i !== idx && !x.out);
+            const totalCaixa = j.money + totalBens;
+            const parte = Math.floor(totalCaixa / outros.length);
+            
+            outros.forEach(o => o.money += parte);
+            msg(codigo, `🎁 ${j.name} doou todos os seus bens para todos os jogadores (R$ ${parte.toLocaleString('pt-BR')} para cada).`);
+            
+        } else if (acao === 'jogador' && alvoId) {
+            // Procura o alvo pela ID do socket ou pelo nome (dependendo de como veio)
+            const alvo = sala.jogadores.find(x => (x.id === alvoId || x.name === alvoId) && !x.out);
+            if (alvo) {
+                const totalCaixa = j.money + totalBens;
+                alvo.money += totalCaixa;
+                msg(codigo, `🎁 ${j.name} doou todos os seus bens para ${alvo.name} (R$ ${totalCaixa.toLocaleString('pt-BR')}).`);
+            } else {
+                msg(codigo, `⚠️ O alvo da doação de ${j.name} não foi encontrado. Bens foram para o Banco.`);
+            }
+        }
+
+        // Libera as propriedades do jogador que está saindo
+        liberarBens(sala, idx);
+        
+        j.out = true;
+        j.offline = true;
+        j.offlineDesde = Date.now();
+
+        // Tenta dar a vaga para um espectador (se houver)
+        darVagaAoEspectador(sala, codigo, { ...j });
+
+        if (sala.vezDe === idx) proxVez(sala, codigo);
+        
+        io.to(codigo).emit('atualizarJogo', sala);
+        checarVitoria(codigo);
+    });    
+
+
     socket.on('pedirSalas', () => {
     const lista = Object.keys(salas).map(cod => ({
         codigo: cod,

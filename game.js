@@ -123,6 +123,63 @@ function ask(titulo, corpo, botoes = ['OK'], tema = null) {
   });
 }
 
+async function perguntarDoacao() {
+  return new Promise(res => {
+    // Cria a janela modal
+    const modal = document.getElementById('modal');
+    const carta = modal.querySelector('.carta');
+    const mt = document.getElementById('mt');
+    const mb = document.getElementById('mb');
+    const mbtn = document.getElementById('mbtn');
+
+    // Limpa estilos antigos
+    carta.classList.remove('bonus', 'onus');
+    mt.innerHTML = '🚪 Sair da Partida';
+    mt.style.color = '#d62d2d';
+
+    // Monta o HTML do corpo (as opções)
+    mb.innerHTML = `
+      <p style="margin-bottom:12px">Você está abandonando a partida.<br>O que deseja fazer com seus bens?</p>
+      <div style="display:flex; flex-direction:column; gap:8px">
+        <button onclick="resDoacao('todos')" style="background:#43c04a; color:#fff; border:0; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer">🤝 Doar para todos</button>
+        <button onclick="resDoacao('jogador')" style="background:#0b6fd6; color:#fff; border:0; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer">👤 Escolher um jogador</button>
+        <button onclick="resDoacao('banco')" style="background:#f2c500; color:#10244d; border:0; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer">🏦 Vender ao Banco (por 50%)</button>
+      </div>
+    `;
+
+    // Se escolher "jogador", precisamos do select
+    window.resDoacao = (escolha) => {
+      let alvoId = null;
+      if (escolha === 'jogador') {
+        // Pega a lista de jogadores ativos
+        const outros = MODO === 'online' ? G.p.filter(x => x.id !== socket.id && !x.out) : G.p.filter((x, i) => i !== G.cur && !x.out);
+        if (outros.length === 0) return alert('Não há outros jogadores ativos!');
+        
+        // Abre um mini prompt para escolher (simples, sem complicar o CSS)
+        let opcoes = outros.map(o => `<option value="${o.id || o.name}">${o.name}</option>`).join('');
+        mb.innerHTML = `
+          <p>Escolha quem vai receber tudo:</p>
+          <select id="selectDoacao" style="width:100%; padding:8px; margin:10px 0; border-radius:8px; border:1px solid #ccc; font-size:16px">
+            ${opcoes}
+          </select>
+          <button onclick="resDoacao('confirmarJogador')" style="background:#0b6fd6; color:#fff; width:100%; padding:10px; border-radius:8px; border:0; font-weight:bold">Confirmar Doação</button>
+        `;
+        return;
+      } else if (escolha === 'confirmarJogador') {
+        const sel = document.getElementById('selectDoacao');
+        alvoId = sel.options[sel.selectedIndex].value;
+        escolha = 'jogador'; // Reseta o nome
+      }
+
+      modal.hidden = true;
+      res({ acao: escolha, alvoId });
+    };
+
+    mbtn.innerHTML = ''; // Esconde os botões antigos do ask()
+    modal.hidden = false;
+  });
+}
+
 // ===== CASAS E ALUGUEL =====
 const CUSTO_CASA = {rosa:120000, azul:50000, vermelho:75000, amarelo:150000,
                     laranja:80000, vclaro:100000, vescuro:100000, roxo:115000};
@@ -1665,13 +1722,70 @@ socket.on('fimJogo', async (d) => {
 });
 
 function mudarCorLobby(c) { socket.emit('mudarCor', { codigo: salaAtual, novaCor: c }); }
-function sairDoJogo() {
-  if (confirm('Sair?')) {
-    if (MODO === 'online' && salaAtual) socket.emit('sairSala', { codigo: salaAtual, pid: PID });
+async function sairDoJogo() {
+  if (MODO === 'online') {
+    // MODO ONLINE: Pergunta o que fazer e avisa o servidor
+    const escolha = await perguntarDoacao();
+    
+    // Envia a decisão para o servidor (o servidor fará o cálculo e a transferência)
+    socket.emit('sairSalaComDoacao', {
+      codigo: salaAtual,
+      pid: PID,
+      acao: escolha.acao,
+      alvoId: escolha.alvoId
+    });
+
+    // Volta para a tela inicial
     limparSessao();
-    setTimeout(() => location.reload(), 300);
+    location.reload();
+    return;
   }
+
+  // MODO OFFLINE/IA
+  const escolha = await perguntarDoacao();
+  const p = G.p[G.cur];
+  
+  // Valorizações das propriedades
+  let totalBens = 0;
+  T.forEach((c, i) => {
+    if (G.own[i] === G.cur) {
+      totalBens += G.mort[i] ? c.p / 2 : c.p;
+    }
+  });
+  
+  // 50% do valor para o banco se escolher "banco"
+  const valorVenda = Math.floor(totalBens * 0.5);
+
+  if (escolha.acao === 'banco') {
+    p.money += valorVenda;
+    addLog(`${p.name} vendeu todos os bens ao Banco por ${R(valorVenda)} (50% do valor).`);
+  } else if (escolha.acao === 'todos') {
+    const outros = G.p.filter(x => x !== p && !x.out);
+    const parte = Math.floor((p.money + totalBens) / outros.length);
+    outros.forEach(o => o.money += parte);
+    addLog(`${p.name} doou tudo para todos (${R(parte)} para cada).`);
+  } else if (escolha.acao === 'jogador') {
+    const alvo = G.p.find(x => x.name === escolha.alvoId);
+    if (alvo) {
+      alvo.money += (p.money + totalBens);
+      addLog(`${p.name} doou tudo para ${alvo.name}.`);
+    }
+  }
+
+  // Libera as propriedades
+  T.forEach((c, i) => {
+    if (G.own[i] === G.cur) {
+      G.own[i] = -1; G.mort[i] = false; G.casas[i] = 0; G.hotel[i] = false;
+    }
+  });
+
+  p.out = true;
+  p.money = 0; // O dinheiro foi doado ou o banco comprou as propriedades
+  
+  ui();
+  fim(); // Passa a vez
 }
+
 function iniciarJogoOnline() { socket.emit('iniciarJogo', salaAtual); }
 
 socket.on('receberProposta', async p => {
