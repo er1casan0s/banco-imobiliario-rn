@@ -236,8 +236,8 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
   display:none;  /* fica escondido no PC */
   position:fixed;
   bottom:18px;
-  right:18px;
-  z-index:20;
+  left:18px;
+  z-index:9999;
   width:60px;
   height:60px;
   border-radius:50%;
@@ -245,7 +245,7 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
   color:#fff;
   border:2px solid #00e5ff;
   box-shadow:0 0 18px #00e5ffcc;
-  font-size:24px;
+  font-size:28px;
   cursor:pointer;
   align-items:center;
   justify-content:center;
