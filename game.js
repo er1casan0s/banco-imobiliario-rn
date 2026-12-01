@@ -543,6 +543,10 @@ function ui(){
     }
   });
 
+  // 💰 destaque quando o saldo muda (verde = subiu, vermelho = desceu)
+  window.__saldoAnt = window.__saldoAnt || {};
+  const flashSaldo = (i, m) => { const a = window.__saldoAnt[i]; window.__saldoAnt[i] = m; return (a === undefined || a === m) ? '' : (m > a ? ' sobe' : ' desce'); };
+
   $('#rank').innerHTML=G.p.map((p,i)=>({p,i,v:patrimonio(p,i)})).sort((a,b)=>b.v-a.v)
     .map((o,k)=>`
       <div class="rk ${o.i===G.cur?'vez':''} ${o.p.out?'out':''}">
@@ -553,7 +557,7 @@ function ui(){
             <small style="color:#ffb74d">▼ Perdas: ${R(perdasDe(o.p))}</small>
             <small style="color:#56B4E9">▲ Ganhos: ${R(ganhosDe(o.p))}</small>
         </div>
-        <div class="tot">${R(o.v)}</div>
+        <div class="tot"><span class="saldo${o.p.money<0?' neg':''}${flashSaldo(o.i,o.p.money)}">💰 ${R(o.p.money)}</span><small>Patrimônio: ${R(o.v)}</small></div>
       </div>`).join('');
 
   // Atualiza o histórico

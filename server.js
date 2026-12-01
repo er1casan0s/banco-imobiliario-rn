@@ -1,4 +1,3 @@
-
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -230,6 +229,9 @@ socket.on('criarSala', (dados) => {
         donos: Array(40).fill(-1), casas: Array(40).fill(0), hotel: Array(40).fill(false), mort: Array(40).fill(false), vezDe: 0, estado: 'esperando',
         leilao: null // <-- ADICIONE ISSO AQUI
     };
+    // ⚠️ timers NÃO podem ser enviados ao cliente (têm referência circular e derrubam o servidor)
+    Object.defineProperty(salas[cod], 'timerDecisao', { value: null, writable: true, enumerable: false });
+    Object.defineProperty(salas[cod], 'timerTurno',   { value: null, writable: true, enumerable: false });
     socket.join(cod);
     socket.emit('salaCriada', cod);
     io.to(cod).emit('atualizarJogo', salas[cod]);

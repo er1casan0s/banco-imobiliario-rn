@@ -217,3 +217,12 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 /* linhas do histórico */
 .lg-bonus{background:#43c04a22}
 .lg-onus{background:#ff525222}
+
+/* ===== RANKING: SALDO EM DINHEIRO + PATRIMÔNIO ===== */
+.rk .tot .saldo{display:block;color:#7cfc9a;font-size:14px;padding:1px 5px;border-radius:6px}
+.rk .tot .saldo.neg{color:#ff6b6b}
+.rk .tot small{display:block;font-weight:400;font-size:10px;color:#9fd4ff;margin-top:2px}
+.rk .tot .saldo.sobe{animation:saldoSobe 1.3s ease-out}
+.rk .tot .saldo.desce{animation:saldoDesce 1.3s ease-out}
+@keyframes saldoSobe{0%{background:#43c04aaa;transform:scale(1.15)}100%{background:transparent;transform:none}}
+@keyframes saldoDesce{0%{background:#ff5252aa;transform:scale(1.15)}100%{background:transparent;transform:none}}
