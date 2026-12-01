@@ -235,17 +235,20 @@ aside h3{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:1px;mar
 #btnRankingFlutuante{
   display:none;  /* fica escondido no PC */
   position:fixed;
-  bottom:18px;
-  left:18px;
-  z-index:9999;
+  
+  /* 🟢 AQUI ESTÁ A MUDANÇA */
+  bottom: 90px;  /* Subiu 70px em relação ao original (que era 20px) */
+  left: 20px;    /* Mantido na esquerda */
+  
+  z-index:9999; 
   width:60px;
   height:60px;
   border-radius:50%;
-  background:linear-gradient(135deg,#0a3d8f,#0b6fd6);
-  color:#fff;
-  border:2px solid #00e5ff;
-  box-shadow:0 0 18px #00e5ffcc;
-  font-size:28px;
+  background:linear-gradient(135deg,#f2c500,#d6a000);
+  color:#10244d;
+  border:2px solid #fff;
+  box-shadow:0 0 18px #f2c500cc;
+  font-size:28px; 
   cursor:pointer;
   align-items:center;
   justify-content:center;
