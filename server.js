@@ -29,7 +29,13 @@ const CUSTO_CASA = {rosa:120000, azul:50000, vermelho:75000, amarelo:150000,
                     laranja:80000, vclaro:100000, vescuro:100000, roxo:115000};
 
 // sem casa = 10% do preço; cada casa dobra; hotel = 5 casas (x32)
-const aluguelProp = (c, casas, hotel) => c.p * 0.1 * Math.pow(2, hotel ? 5 : casas);
+// 'hotel' = QUANTIDADE de hotéis. Cada hotel cobra 32x o valor base; as casas soltas (0 a 4) somam por cima.
+const aluguelProp = (c, casas, hotel) => {
+  const base = c.p * 0.1, n = Number(hotel) || 0;
+  if (n <= 0) return base * Math.pow(2, casas);
+  return n * base * 32 + (casas > 0 ? base * Math.pow(2, casas) : 0);
+};
+const ALUGUEL_MONOPOLIO_EMPRESAS = 200000;
 const temGrupo = (sala, idx, pos) => T.every((c,i) => c.t!=='p' || c.g!==T[pos].g || sala.donos[i]===idx);
 
 // registro de ganhos e perdas (aparece no ranking)
@@ -50,8 +56,8 @@ const T = [
  {n:'INÍCIO',t:'in'}, {n:'Av. Hermes',t:'p',p:100000,g:'vclaro'}, {n:'Cosern',t:'c',p:200000},
  {n:'Maracajaú',t:'p',p:60000,g:'vescuro'}, {n:'Itapetinga',t:'p',p:200000,g:'vclaro'}, {n:'Roberto Freire',t:'p',p:220000,g:'vermelho'},
  {n:'CaboTelecom',t:'c',p:150000}, {n:'Princesa Isabel',t:'p',p:220000,g:'vermelho'}, {n:'Salgado Filho',t:'p',p:240000,g:'vermelho'}, {n:'FORTUNA?',t:'s'},
- {n:'PRISÃO',t:'pr'}, {n:'Rua Chile',t:'p',p:180000,g:'azul'}, {n:'Mina Brejuí',t:'c',p:200000}, {n:'Ganho do Igapó',t:'p',p:180000,g:'azul'},
- {n:'Quarto Centenário',t:'p',p:200000,g:'azul'}, {n:'FORTUNA?',t:'s'}, {n:'Minas de Sal',t:'c',p:150000},
+ {n:'PRISÃO',t:'pr'}, {n:'Rua Chile',t:'p',p:180000,g:'azul'}, {n:'Mina Brejuí',t:'c',p:200000,a:100000}, {n:'Ganho do Igapó',t:'p',p:180000,g:'azul'},
+ {n:'Quarto Centenário',t:'p',p:200000,g:'azul'}, {n:'FORTUNA?',t:'s'}, {n:'Minas de Sal',t:'c',p:150000,a:60000},
  {n:'Tirol',t:'p',p:350000,g:'rosa'}, {n:'Receita Federal',t:'rf',p:-200000}, {n:'Petrópolis',t:'p',p:400000,g:'rosa'},
  {n:'FÉRIAS',t:'fe'}, {n:'Rio Branco',t:'p',p:120000,g:'roxo'}, {n:"Sam's Club",t:'c',p:150000}, {n:'João Medeiros Filho',t:'p',p:100000,g:'roxo'},
  {n:'Newton Navarro',t:'p',p:140000,g:'vescuro'}, {n:'Moema Tinoco',t:'p',p:200000,g:'vescuro'}, {n:'Parque Eólico',t:'c',p:200000},
@@ -108,7 +114,7 @@ function liberarHipotecadas(sala, cod, idx) {
     const nomes = [];
     sala.donos.forEach((d, i) => {
         if (d === idx && sala.mort[i]) {
-            sala.donos[i] = -1; sala.mort[i] = false; sala.casas[i] = 0; sala.hotel[i] = false;
+            sala.donos[i] = -1; sala.mort[i] = false; sala.casas[i] = 0; sala.hotel[i] = 0;
             nomes.push(T[i].n);
         }
     });
@@ -144,7 +150,7 @@ function proxVez(sala, cod) {
 }
 
 function liberarBens(sala, idx) {
-    sala.donos.forEach((d, i) => { if (d === idx) { sala.donos[i] = -1; sala.mort[i] = false; sala.casas[i] = 0; sala.hotel[i] = false; } });
+    sala.donos.forEach((d, i) => { if (d === idx) { sala.donos[i] = -1; sala.mort[i] = false; sala.casas[i] = 0; sala.hotel[i] = 0; } });
 }
 
 const patrimonioDe = (sala, idx) => sala.jogadores[idx].money +
@@ -220,7 +226,7 @@ function varrerFalencias(sala, cod, avisos) {
                 sala.donos[k] = -1;
                 sala.mort[k] = false;
                 sala.casas[k] = 0;
-                sala.hotel[k] = false;
+                sala.hotel[k] = 0;
             });
             ganhar(j, valorVenda);
             msg(cod, `🏚️ ${j.name} vendeu ${props.length} propriedade(s) ao banco por R$ ${valorVenda.toLocaleString('pt-BR')} para continuar.`);
@@ -274,7 +280,7 @@ socket.on('criarSala', (dados) => {
     const cod = Math.random().toString(36).substring(2, 6).toUpperCase();
     salas[cod] = {
         jogadores: [comPid({ id: socket.id, name: dados.nome, cor: CORES_SALA[0], pos: 0, money: 2560000, jail: 0, free: 0, ferias: 0, out: false, casas: 0, hotel: false }, dados.pid)],
-        donos: Array(40).fill(-1), casas: Array(40).fill(0), hotel: Array(40).fill(false), mort: Array(40).fill(false), vezDe: 0, estado: 'esperando',
+        donos: Array(40).fill(-1), casas: Array(40).fill(0), hotel: Array(40).fill(0), mort: Array(40).fill(false), vezDe: 0, estado: 'esperando',
         leilao: null // <-- ADICIONE ISSO AQUI
     };
     // ⚠️ timers NÃO podem ser enviados ao cliente (têm referência circular e derrubam o servidor)
@@ -415,7 +421,7 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
                     });
                 }, TIMEOUT_DECIDIR);
             } else if (dono !== sala.vezDe && !sala.mort[j.pos]) {
-                let aluguelBase = casa.t === 'c' ? (temTodasEmpresas(sala, dono) ? 160000 : 80000) * total : aluguelProp(casa, sala.casas[j.pos], sala.hotel[j.pos]);
+                let aluguelBase = casa.t === 'c' ? (temTodasEmpresas(sala, dono) ? ALUGUEL_MONOPOLIO_EMPRESAS : (casa.a || 80000)) * total : aluguelProp(casa, sala.casas[j.pos], sala.hotel[j.pos]);
                 perder(j, aluguelBase);
                 ganhar(sala.jogadores[dono], aluguelBase);
                 acaoMsg = `Aluguel de R$ ${aluguelBase.toLocaleString('pt-BR')} pago a ${sala.jogadores[dono].name}`;
@@ -622,7 +628,7 @@ socket.on('acaoCarta', ({ codigo, tipo, v, txt }) => {   // 🆕 recebe txt
                     sala.donos[k] = -1;
                     sala.mort[k] = false;
                     sala.casas[k] = 0;
-                    sala.hotel[k] = false;
+                    sala.hotel[k] = 0;
                 });
                 ganhar(j, valorVenda);
                 msg(codigo, `🏚️ ${j.name} vendeu ${props.length} propriedade(s) ao banco por R$ ${valorVenda.toLocaleString('pt-BR')} para continuar.`);
@@ -640,11 +646,11 @@ socket.on('acaoCarta', ({ codigo, tipo, v, txt }) => {   // 🆕 recebe txt
     socket.on('construir', ({ codigo, pos }) => {
         const sala = salas[codigo]; if (!sala) return;
         const dono = sala.donos[pos], jog = sala.jogadores[dono];
-        if (dono < 0 || !jog || jog.id !== socket.id || T[pos].t !== 'p' || sala.mort[pos] || sala.hotel[pos] || !temGrupo(sala, dono, pos)) return;
+        if (dono < 0 || !jog || jog.id !== socket.id || T[pos].t !== 'p' || sala.mort[pos] || !temGrupo(sala, dono, pos)) return;
         const custo = CUSTO_CASA[T[pos].g];
         if (jog.money < custo) return;
         perder(jog, custo);
-        if (sala.casas[pos] < 4) sala.casas[pos]++; else { sala.casas[pos] = 0; sala.hotel[pos] = true; }
+        if (sala.casas[pos] < 4) sala.casas[pos]++; else { sala.casas[pos] = 0; sala.hotel[pos] = (sala.hotel[pos] || 0) + 1; }
         io.to(codigo).emit('atualizarJogo', sala);
     });
 

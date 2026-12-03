@@ -53,7 +53,9 @@
 <div class="manual">
   <h1>BANCO IMOBILIÁRIO DO RN</h1>
   <p style="text-align:center;color:#7fdcff;letter-spacing:3px;font-size:12px;text-transform:uppercase;">
-    Manual Oficial de Regras — v5</p>
+    Manual Oficial de Regras — v6</p>
+
+  <div class="box ok" style="margin-top:10px">🆕 <b>Novidades da v6:</b> vários hotéis na mesma propriedade; aluguel próprio para cada empresa (e R$ 200.000 × dados com as 7); novas casas no tabuleiro (Sam's Club, Av. Itapetinga e Praia de Pipa, no lugar de três Fortunas); Av. Dr. João Medeiros Filho; emojis na Receita (💸) e na Restituição (💰); lances do leilão com ponto de milhar.</div>
 
   <!-- ===================== OBJETIVO ===================== -->
   <h2>🎯 Objetivo</h2>
@@ -136,10 +138,10 @@
     <li>Parar numa casa <b>sem dono</b> permite comprá-la pelo preço inicial (o valor aparece embaixo do nome).</li>
     <li>Se outro jogador cair na sua propriedade, ele paga <b>aluguel</b>: <b>10% do preço</b> (sem casas).</li>
     <li>Propriedades <b>hipotecadas</b> não pagam aluguel.</li>
-    <li><b>Empresas</b> (Cosern, CaboTelecom, Mina Brejuí, Minas de Sal de Macau, Parque Eólico, Caern, Sam's Club) cobram <b>R$ 80.000 × valor dos dados</b> de aluguel.</li>
-    <li><b>Monopólio de empresas:</b> se um jogador tiver <b>TODAS as 7 empresas</b>, o aluguel <b>dobra</b>: <b>R$ 160.000 × valor dos dados</b>.</li>
+    <li><b>Empresas</b> (Cosern, CaboTelecom, Mina Brejuí, Minas de Sal de Macau, Parque Eólico, Caern, Sam's Club) cobram aluguel de <b>R$ 80.000 × valor dos dados</b>, exceto a <b>Mina Brejuí</b> (<b>R$ 100.000 ×</b> dados) e as <b>Minas de Sal de Macau</b> (<b>R$ 60.000 ×</b> dados).</li>
+    <li><b>Monopólio de empresas:</b> se um jogador tiver <b>TODAS as 7 empresas</b>, <b>cada empresa</b> passa a cobrar <b>R$ 200.000 × valor dos dados</b>.</li>
   </ul>
-  <div class="box ok">🟢 <b>Dica:</b> juntar as 7 empresas pretas é muito lucrativo — cada visita paga o dobro em qualquer empresa.</div>
+  <div class="box ok">🟢 <b>Dica:</b> juntar as 7 empresas pretas é muito lucrativo — cada visita paga R$ 200.000 × dados em qualquer empresa.</div>
 
   <!-- ===================== CONSTRUIR ===================== -->
   <h2>🏗️ Construir casas e hotel</h2>
@@ -147,6 +149,7 @@
     <li>Só é possível construir quando você tem <b>todas as propriedades da mesma cor</b>.</li>
     <li>Cada casa <b>dobra</b> o aluguel: 1 casa = 20%, 2 = 40%, 3 = 80%, 4 = 160%.</li>
     <li>Com 5 construções, vira <b>🏨 Hotel</b> e o aluguel passa a ser <b>32×</b> o valor base (320% do preço).</li>
+    <li><b>Dá para continuar construindo:</b> depois do hotel, você pode erguer outro grupo de 4 casas e transformá-lo em <b>mais um hotel</b>. Cada hotel vale o mesmo que o primeiro, e as casas soltas somam por cima no aluguel.</li>
     <li>O custo de cada casa varia pela cor do grupo (R$ 50.000 a R$ 150.000).</li>
   </ul>
 
@@ -328,7 +331,7 @@
     <li>💵 Salário ao passar no INÍCIO: <b>R$ 200.000</b></li>
     <li>🏠 Aluguel sem casa: <b>10% do preço</b> (dobra por casa)</li>
     <li>🏨 Hotel: <b>32× o valor base</b></li>
-    <li>🏢 Empresa: <b>R$ 80.000 × dados</b> (ou <b>R$ 160.000 × dados</b> com monopólio das 6)</li>
+    <li>🏢 Empresa: <b>R$ 60.000 a R$ 100.000 × dados</b> (ou <b>R$ 200.000 × dados</b> com monopólio das 7)</li>
     <li>🏦 Hipoteca: <b>50%</b> / Resgate: <b>55%</b> (volta ao banco se não resgatar)</li>
     <li>🚓 Fiança da prisão: <b>R$ 200.000</b> (1ª rodada) / <b>R$ 50.000</b> (2ª rodada)</li>
     <li>💥 Carta do Hacker: perde <b>metade do saldo</b></li>
@@ -421,7 +424,7 @@
 
   <!-- ===================== RODAPÉ (ES@ / ERICA SANTOS) ===================== -->
   <footer class="rodape">
-    ES@2026 - Banco Imobiliário RN - Jogos Educacionais
+    ES@2026 - Banco Imobiliário RN - Jogos Educacionais · Versão 6
     <small>
       Feito por <b>Erica Santos</b> — Graduanda em Gestão de Tecnologia da Informação
       e Tecnólogo em Informática pelo IFRN · Graduanda em Pedagogia · Rio Grande do Norte
@@ -442,7 +445,7 @@
 
 <script>
 function baixarManual(){
-  const texto = `BANCO IMOBILIÁRIO DO RN — MANUAL OFICIAL DE REGRAS (v5)
+  const texto = `BANCO IMOBILIÁRIO DO RN — MANUAL OFICIAL DE REGRAS (v6)
 ==========================================================
 ES@2026 - Banco Imobiliário RN - Jogos Educacionais
 Feito por Erica Santos — Graduanda em Gestão de Tecnologia da Informação
@@ -493,8 +496,9 @@ PROPRIEDADES
 - Aluguel sem casa: 10% do preço.
 - Aluguel por casa: dobra a cada casa (20%, 40%, 80%, 160%).
 - Hotel (5 construções): 32x o valor base (320%).
-- Empresas: R$ 80.000 x valor dos dados.
-- Monopólio de empresas (todas as 7): R$ 160.000 x valor dos dados.
+- Empresas: R$ 80.000 x valor dos dados (Mina Brejuí R$ 100.000; Minas de Sal R$ 60.000).
+- Monopólio de empresas (todas as 7): R$ 200.000 x valor dos dados em cada uma.
+- Vários hotéis na mesma propriedade: cada hotel soma 32x o valor base.
 - Propriedade hipotecada NÃO cobra aluguel.
 
 CONSTRUIR
@@ -622,8 +626,8 @@ REGRAS RÁPIDAS
 - Saldo inicial: R$ 2.560.000
 - Salário: R$ 200.000
 - Aluguel sem casa: 10%
-- Hotel: 32x
-- Empresa: R$ 80.000 x dados (ou R$ 160.000 x dados com monopólio)
+- Hotel: 32x (pode ter vários hotéis na mesma propriedade)
+- Empresa: R$ 60.000 a R$ 100.000 x dados (ou R$ 200.000 x dados com monopólio)
 - Hipoteca: 50% / Resgate: 55% (volta ao banco se não resgatar)
 - Fiança: R$ 200.000 (1ª rodada) / R$ 50.000 (2ª rodada)
 - Carta do Hacker: perde metade do saldo

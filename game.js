@@ -229,7 +229,12 @@ async function perguntarDoacao() {
 const CUSTO_CASA = {rosa:120000, azul:50000, vermelho:75000, amarelo:150000,
                     laranja:80000, vclaro:100000, vescuro:100000, roxo:115000};
 // sem casa = 10% do preço; cada casa dobra; hotel = 5 casas (x32)
-const aluguelProp = (c, casas, hotel) => c.p * 0.1 * Math.pow(2, hotel ? 5 : casas);
+// 'hotel' = QUANTIDADE de hotéis. Cada hotel cobra 32x o valor base; as casas soltas (0 a 4) somam por cima.
+const aluguelProp = (c, casas, hotel) => {
+  const base = c.p * 0.1, n = Number(hotel) || 0;
+  if (n <= 0) return base * Math.pow(2, casas);
+  return n * base * 32 + (casas > 0 ? base * Math.pow(2, casas) : 0);
+};
 
 // ganhos/perdas: online vêm do servidor, offline são contados aqui
 const perdasDe = p => MODO === 'online' ? (p.gasto || 0) : (totalGasto[p.name] || 0);
@@ -402,13 +407,13 @@ const GRUPO_NUM = {rosa:'1',roxo:'2',laranja:'3',amarelo:'4',vermelho:'5',vclaro
 const tempoA11y = () => (window.A11Y && window.A11Y.tempo) || 1;
 
 const P = (n,p,g) => ({n,p,g,t:'p'});
-const C = (n,p)   => ({n,p,g:'preto',t:'c'});
+const C = (n,p,a=80000) => ({n,p,a,g:'preto',t:'c'});   // a = aluguel base × dados
 const S = {n:'FORTUNA?',t:'s'};
 const T = [
  {n:'INÍCIO',t:'in',img:'inicio'}, P('Av. Hermes da Fonseca',100000,'vclaro'), C('Cosern',200000), P('Parrachos de Maracajaú',60000,'vescuro'), P('Av. Itapetinga',200000,'vclaro'),
  P('Av. Roberto Freire',220000,'vermelho'), C('CaboTelecom',150000), P('Rua Princesa Isabel',220000,'vermelho'), P('Av. Salgado Filho',240000,'vermelho'), S,
- {n:'PRISÃO',t:'pr',img:'prisao'}, P('Rua Chile',180000,'azul'), C('Mina Brejuí',200000), P('Ganho do Igapó',180000,'azul'),
- P('Viaduto do Quarto Centenário',200000,'azul'), S, C('Minas de Sal de Macau',150000), P('Tirol',350000,'rosa'),
+ {n:'PRISÃO',t:'pr',img:'prisao'}, P('Rua Chile',180000,'azul'), C('Mina Brejuí',200000,100000), P('Ganho do Igapó',180000,'azul'),
+ P('Viaduto do Quarto Centenário',200000,'azul'), S, C('Minas de Sal de Macau',150000,60000), P('Tirol',350000,'rosa'),
  {n:'Receita Federal',t:'rf',p:-200000}, P('Petrópolis',400000,'rosa'), {n:'FÉRIAS',t:'fe',img:'feriado'},
  P('Av. Rio Branco',120000,'roxo'), C("Sam's Club",150000), P('Av. Dr. João Medeiros Filho',100000,'roxo'), P('Ponte Newton Navarro',140000,'vescuro'),
  P('Av. Moema Tinoco',200000,'vescuro'), C('Parque Eólico de Rio do Fogo',200000), S, P('Av. Prudente de Morais',160000,'vclaro'),
@@ -585,7 +590,9 @@ const fiancaDe = p => p.jail === 2 ? FIANCA : FIANCA_2;
 // ===== EMPRESAS (cartas pretas) =====
 // quem tem TODAS as empresas cobra o dobro: R$ 160.000 × dados (em vez de R$ 80.000)
 const temTodasEmpresas = dono => dono >= 0 && T.every((c,i) => c.t !== 'c' || G.own[i] === dono);
-const multEmpresa = dono => temTodasEmpresas(dono) ? 160000 : 80000;
+// aluguel de UMA empresa (× dados): valor próprio dela, ou R$ 200.000 se o dono tem TODAS
+const ALUGUEL_MONOPOLIO_EMPRESAS = 200000;
+const multEmpresa = (dono, c) => temTodasEmpresas(dono) ? ALUGUEL_MONOPOLIO_EMPRESAS : ((c && c.a) || 80000);
 
 // ===== CAMPO DE DINHEIRO (formata 10000 → 10.000 enquanto digita) =====
 function formatarCampoDinheiro(el){
@@ -612,10 +619,10 @@ async function iaConstruir(p){
   const RESERVA = 150000;               // caixa mínimo que a IA mantém
   let construiu = 0;
   for(let guarda = 0; guarda < 20; guarda++){
-    const nivel = i => G.hotel[i] ? 5 : G.casas[i];
+    const nivel = i => (G.hotel[i] || 0) * 5 + G.casas[i];
     const candidatas = T.map((c,i)=>i).filter(i => {
       const c = T[i];
-      if(c.t !== 'p' || G.own[i] !== me || G.hotel[i] || G.mort[i]) return false;
+      if(c.t !== 'p' || G.own[i] !== me || G.mort[i]) return false;
       const grupo = T.map((x,k)=>k).filter(k => T[k].t==='p' && T[k].g===c.g);
       if(!grupo.every(k => G.own[k] === me && !G.mort[k])) return false;      // grupo completo e sem hipoteca
       const min = Math.min(...grupo.map(nivel));
@@ -626,8 +633,9 @@ async function iaConstruir(p){
     candidatas.sort((a,b) => CUSTO_CASA[T[b].g] - CUSTO_CASA[T[a].g]);        // prioriza grupos mais caros (aluguel maior)
     const pos = candidatas[0], custo = CUSTO_CASA[T[pos].g];
     p.money -= custo; totalGasto[p.name] += custo;
-    if(G.casas[pos] < 4) G.casas[pos]++; else { G.casas[pos] = 0; G.hotel[pos] = true; }
-    addLog(`🏠 ${p.name} construiu ${G.hotel[pos] ? 'um hotel' : 'uma casa'} em ${T[pos].n} (${R(custo)})`);
+    let virouHotel = false;
+    if(G.casas[pos] < 4) G.casas[pos]++; else { G.casas[pos] = 0; G.hotel[pos] = (G.hotel[pos] || 0) + 1; virouHotel = true; }
+    addLog(`🏠 ${p.name} construiu ${virouHotel ? 'um hotel' : 'uma casa'} em ${T[pos].n} (${R(custo)})`);
     tocar('compra');
     construiu++;
     ui();
@@ -694,7 +702,7 @@ function iniciar(){
   const cores=lin.map(l=>l.querySelector('select').value);
   if(new Set(cores).size<cores.length) return alert('Escolha cores diferentes!');
   G.p = lin.map((l,i)=>({name:l.querySelector('input').value||'J'+(i+1), cor:cores[i], money:2560000, pos:0, jail:0, free:0, ferias:0, ai:(MODO==='ia'&&i>0), out:false}));
-  G.own=Array(40).fill(-1); G.mort=Array(40).fill(false); G.casas=Array(40).fill(0); G.hotel=Array(40).fill(false); G.cur=0; G.duplas=0;
+  G.own=Array(40).fill(-1); G.mort=Array(40).fill(false); G.casas=Array(40).fill(0); G.hotel=Array(40).fill(0); G.cur=0; G.duplas=0;
   G.historico = [];
   G.p.forEach(p => { totalGasto[p.name] = 0; totalGanho[p.name] = 0; });
   
@@ -760,18 +768,20 @@ function cardCasa(i){
   let corpo = '';
   if(c.t==='p'){
     const nomes = ['Sem casas','1 casa','2 casas','3 casas','4 casas','🏨 Hotel'];
-    const atual = G.hotel[i] ? 5 : G.casas[i];
+    const nHot = G.hotel[i] || 0;
+    const atual = nHot ? 5 : G.casas[i];
     corpo = `<p style="font-size:1.15em;margin:4px 0">Grupo <b>${GRUPO_NUM[c.g]}</b> · Preço: <b>${R(c.p)}</b></p>
       <p style="margin:4px 0">Dono: <b>${dono ? esc(dono.name) : 'Banco (à venda)'}</b>${G.mort[i] ? ' · <b>hipotecada</b>' : ''}</p>
       <p style="margin:4px 0">Custo de cada casa: <b>${R(CUSTO_CASA[c.g])}</b></p>
       <div style="text-align:left;margin-top:8px"><b>Aluguel:</b>` +
-      nomes.map((n,k)=>`<div style="display:flex;justify-content:space-between;padding:2px 6px;${k===atual?'background:#ffe36b;font-weight:800;':''}"><span>${n}</span><span>${R(aluguelProp(c, k===5?0:k, k===5))}</span></div>`).join('') +
-      `</div><p style="margin:8px 0 0">Hipoteca: <b>${R(c.p/2)}</b> · Resgate: <b>${R(c.p*.55)}</b></p>`;
+      nomes.map((n,k)=>`<div style="display:flex;justify-content:space-between;padding:2px 6px;${k===atual?'background:#ffe36b;font-weight:800;':''}"><span>${n}</span><span>${R(aluguelProp(c, k===5?0:k, k===5?1:0))}</span></div>`).join('') +
+      `</div>` + (nHot ? `<p style="margin:8px 0 0">🏨 <b>${nHot} hotel${nHot>1?'éis':''}</b>${G.casas[i]>0?` + ${G.casas[i]} casa${G.casas[i]>1?'s':''}`:''} · Aluguel atual: <b>${R(aluguelProp(c, G.casas[i], nHot))}</b></p>` : '') +
+      `<p style="margin:8px 0 0">Hipoteca: <b>${R(c.p/2)}</b> · Resgate: <b>${R(c.p*.55)}</b></p>`;
   } else if(c.t==='c'){
     corpo = `<p style="font-size:1.15em;margin:4px 0">Empresa · Preço: <b>${R(c.p)}</b></p>
       <p style="margin:4px 0">Dono: <b>${dono ? esc(dono.name) : 'Banco (à venda)'}</b>${G.mort[i] ? ' · <b>hipotecada</b>' : ''}</p>
-      <p style="margin:4px 0">Aluguel: <b>${R(multEmpresa(G.own[i]))} × valor dos dados</b></p>
-      <p style="margin:4px 0;font-size:.9em">Com <b>todas as empresas</b> do mesmo dono, o aluguel dobra: <b>${R(160000)} × dados</b>.</p>`;
+      <p style="margin:4px 0">Aluguel: <b>${R(multEmpresa(G.own[i], c))} × valor dos dados</b></p>
+      <p style="margin:4px 0;font-size:.9em">Com <b>todas as empresas</b> do mesmo dono, cada empresa passa a cobrar <b>${R(ALUGUEL_MONOPOLIO_EMPRESAS)} × dados</b>.</p>`;
   } else {
     const txt = {
       in:'Ao passar ou parar aqui, você recebe <b>R$ 200.000</b> de salário.',
@@ -807,7 +817,8 @@ function notaFiscal(idx){
     const cor = c.g ? COR[c.g] : '#555';
     let extra = '';
     if(c.t==='p'){
-      if(G.hotel[i]) extra = '🏨 Hotel';
+      const h = G.hotel[i] || 0;
+      if(h) extra = (h > 1 ? `🏨 ${h} hotéis` : '🏨 Hotel') + (G.casas[i]>0 ? ` + ${'🏠'.repeat(G.casas[i])}` : '');
       else if(G.casas[i]>0) extra = '🏠'.repeat(G.casas[i]) + ` ${G.casas[i]} casa${G.casas[i]>1?'s':''}`;
     } else if(c.t==='c') extra = 'Empresa';
     if(hip) extra += (extra?' · ':'') + 'hipotecada';
@@ -856,7 +867,8 @@ function ui(){
     const hDiv = e.querySelector('.houses');
     if (hDiv) {
       hDiv.innerHTML = '';
-      if (G.hotel[i]) hDiv.innerHTML = '🏨';
+      const h = G.hotel[i] || 0;
+      if (h) hDiv.innerHTML = (h > 1 ? `🏨×${h}` : '🏨') + (G.casas[i] > 0 ? '🏠'.repeat(G.casas[i]) : '');
       else if (G.casas[i] > 0) hDiv.innerHTML = '🏠'.repeat(G.casas[i]);
     }
   });
@@ -989,7 +1001,7 @@ async function liberarHipotecadasLocal(idx){
   const nomes = [];
   T.forEach((c,i) => {
     if(G.own[i]===idx && G.mort[i]){
-      G.own[i] = -1; G.mort[i] = false; G.casas[i] = 0; G.hotel[i] = false;
+      G.own[i] = -1; G.mort[i] = false; G.casas[i] = 0; G.hotel[i] = 0;
       nomes.push(c.n);
     }
   });
@@ -1273,7 +1285,7 @@ async function land(p){
       
     } else if(o !== me && !G.mort[i]){
       // 🟢 ALUGUEL
-      let v = c.t==='c' ? multEmpresa(o)*G.roll : aluguelProp(c, G.casas[i], G.hotel[i]);
+      let v = c.t==='c' ? multEmpresa(o, c)*G.roll : aluguelProp(c, G.casas[i], G.hotel[i]);
       
       pay(p,v,o); 
       tocar('aluguel'); // 🔊
@@ -1371,7 +1383,7 @@ async function carta(p){
             G.own[i] = -1;
             G.mort[i] = false;
             G.casas[i] = 0;
-            G.hotel[i] = false;
+            G.hotel[i] = 0;
           });
           addLog(`🏚️ ${p.name} vendeu ${minhasProps.length} propriedade(s) ao banco por ${R(valorVenda)}.`);
           ui();
@@ -1389,7 +1401,7 @@ async function carta(p){
             G.own[i] = -1;
             G.mort[i] = false;
             G.casas[i] = 0;
-            G.hotel[i] = false;
+            G.hotel[i] = 0;
           }
         });
       }
@@ -1455,7 +1467,7 @@ async function fim(pular){
           G.own[i] = -1;
           G.mort[i] = false;
           G.casas[i] = 0;
-          G.hotel[i] = false;
+          G.hotel[i] = 0;
         });
         addLog(`🏚️ ${p.name} vendeu ${minhasProps.length} propriedade(s) ao banco por ${R(valorVenda)}.`);
         ui();
@@ -1473,7 +1485,7 @@ async function fim(pular){
           G.own[i] = -1;
           G.mort[i] = false;
           G.casas[i] = 0;
-          G.hotel[i] = false;
+          G.hotel[i] = 0;
         }
       });
     }
@@ -1526,10 +1538,10 @@ function construir(){
     let html = '<p style="font-size:13px; margin:0 0 8px;">Só dá para construir com <b>todas</b> as propriedades da mesma cor.</p><div style="max-height:240px; overflow-y:auto;">';
     minhas.forEach(i => {
       const custo = CUSTO_CASA[T[i].g];
-      const estado = G.hotel[i] ? '🏨 Hotel' : `${G.casas[i]}/4 casas`;
+      const nH = G.hotel[i] || 0;
+      const estado = (nH ? `🏨×${nH} + ` : '') + `${G.casas[i]}/4 casas`;
       let btn;
-      if (G.hotel[i]) btn = '<small>Máximo</small>';
-      else if (G.mort[i]) btn = '<small>Hipotecada</small>';
+      if (G.mort[i]) btn = '<small>Hipotecada</small>';
       else if (!completo(i)) btn = '<small>Faltam as da mesma cor</small>';
       else btn = `<button onclick="fazerConstrucao(${i})" style="padding:5px 10px; font-size:12px;">${G.casas[i]===4?'Hotel':'Casa'} ${R(custo)}</button>`;
       html += `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
@@ -1539,7 +1551,7 @@ function construir(){
   };
 
   window.fazerConstrucao = pos => {
-    if (G.hotel[pos] || G.mort[pos] || !completo(pos)) return;
+    if (G.mort[pos] || !completo(pos)) return;
     const custo = CUSTO_CASA[T[pos].g];
     if (G.p[me].money < custo) return alert(`Você não tem ${R(custo)}.`);
 
@@ -1549,7 +1561,7 @@ function construir(){
       return;
     }
     G.p[me].money -= custo; totalGasto[G.p[me].name] += custo;
-    if (G.casas[pos] < 4) G.casas[pos]++; else { G.casas[pos] = 0; G.hotel[pos] = true; }
+    if (G.casas[pos] < 4) G.casas[pos]++; else { G.casas[pos] = 0; G.hotel[pos] = (G.hotel[pos] || 0) + 1; }
     addLog(`${G.p[me].name} construiu em ${T[pos].n}`);
     $('#mb').innerHTML = lista(); ui();
   };
@@ -1954,7 +1966,7 @@ async function sairDoJogo() {
   // Libera as propriedades
   T.forEach((c, i) => {
     if (G.own[i] === G.cur) {
-      G.own[i] = -1; G.mort[i] = false; G.casas[i] = 0; G.hotel[i] = false;
+      G.own[i] = -1; G.mort[i] = false; G.casas[i] = 0; G.hotel[i] = 0;
     }
   });
 
