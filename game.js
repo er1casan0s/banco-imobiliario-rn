@@ -766,6 +766,59 @@ function cardCasa(i){
 
 const patrimonio = (p,idx) => p.money + T.reduce((s,c,i)=>s+(G.own[i]===idx?(G.mort[i]?c.p/2:c.p):0),0);
 
+// 🧾 NOTA FISCAL DE PROPRIEDADES (clique no nome do jogador no ranking)
+function notaFiscal(idx){
+  const modal = $('#modal');
+  if(!modal.hidden) return;                 // não abre por cima de outra janela
+  const p = G.p[idx]; if(!p) return;
+  modal.style.zIndex = 30;                  // fica por cima do ranking mobile
+
+  const itens = [];
+  T.forEach((c,i)=>{ if(G.own[i]===idx) itens.push({c,i}); });
+
+  let totalProps = 0;
+  const linhas = itens.map(({c,i})=>{
+    const hip = !!G.mort[i];
+    const valor = hip ? c.p/2 : c.p;
+    totalProps += valor;
+    const cor = c.g ? COR[c.g] : '#555';
+    let extra = '';
+    if(c.t==='p'){
+      if(G.hotel[i]) extra = '🏨 Hotel';
+      else if(G.casas[i]>0) extra = '🏠'.repeat(G.casas[i]) + ` ${G.casas[i]} casa${G.casas[i]>1?'s':''}`;
+    } else if(c.t==='c') extra = 'Empresa';
+    if(hip) extra += (extra?' · ':'') + 'hipotecada';
+    return `<div style="margin:5px 0;">
+      <div style="display:flex;justify-content:space-between;gap:8px;">
+        <span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${cor};margin-right:5px;"></i>${esc(c.n)}</span>
+        <b style="white-space:nowrap;">${R(valor)}</b>
+      </div>
+      ${extra?`<div style="font-size:11px;color:#667;margin-left:14px;">${extra}</div>`:''}
+    </div>`;
+  }).join('');
+
+  const tr = '<div style="border-top:1px dashed #10244d;margin:8px 0;"></div>';
+  const corpo = `
+    <div style="font-family:'Courier New',monospace;text-align:left;font-size:13px;color:#10244d;background:#fffef6;padding:10px 12px;border-radius:4px;box-shadow:inset 0 0 0 1px #0001;">
+      <div style="text-align:center;font-weight:800;letter-spacing:1px;">BANCO IMOBILIÁRIO DO RN</div>
+      <div style="text-align:center;font-size:11px;">CUPOM NÃO FISCAL · ${new Date().toLocaleDateString('pt-BR')}</div>
+      ${tr}
+      <div>JOGADOR: <b style="color:${p.cor}">${esc(p.name)}</b></div>
+      ${tr}
+      <div style="display:flex;justify-content:space-between;font-weight:800;"><span>PROPRIEDADE</span><span>VALOR</span></div>
+      <div style="max-height:34vh;overflow:auto;">
+        ${linhas || '<div style="text-align:center;padding:10px 0;color:#667;">Nenhuma propriedade</div>'}
+      </div>
+      ${tr}
+      <div style="display:flex;justify-content:space-between;"><span>Itens (${itens.length})</span><span>${R(totalProps)}</span></div>
+      <div style="display:flex;justify-content:space-between;"><span>Saldo em caixa</span><span>${R(p.money)}</span></div>
+      ${tr}
+      <div style="display:flex;justify-content:space-between;font-weight:800;font-size:15px;"><span>PATRIMÔNIO</span><span>${R(p.money + totalProps)}</span></div>
+      <div style="text-align:center;font-size:11px;margin-top:8px;">*** OBRIGADO PELA PREFERÊNCIA ***</div>
+    </div>`;
+  ask('🧾 NOTA FISCAL', corpo, ['Fechar']);
+}
+
 function ui(){
   document.querySelectorAll('.pw').forEach(e=>e.innerHTML='');
   G.p.forEach((p,i)=>{ if(!p.out) $('#c'+p.pos+' .pw').innerHTML+=`<span class="pawn" title="${esc(p.name)}" style="background:${p.cor}"><span class="pn">${i+1}</span></span>`; });
@@ -795,7 +848,7 @@ function ui(){
         <span class="pos">${['🥇','🥈','🥉'][k]||k+1}</span>
         <i class="dot" style="background:${o.p.cor}">${o.i+1}</i>
         <div class="inf">
-            <b>${o.p.name}${o.p.free?' 🔑':''}${o.p.jail?' 🔒':''}${o.p.ferias?' 🏖️':''}${o.p.offline?' 🔌':''}${o.i===G.cur?' ◄':''}</b>
+            <b role="button" tabindex="0" title="Ver propriedades" style="cursor:pointer;text-decoration:underline dotted;" onclick="notaFiscal(${o.i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();notaFiscal(${o.i});}">${o.p.name}${o.p.free?' 🔑':''}${o.p.jail?' 🔒':''}${o.p.ferias?' 🏖️':''}${o.p.offline?' 🔌':''}${o.i===G.cur?' ◄':''}</b>
             <small style="color:#ffb74d">▼ Perdas: ${R(perdasDe(o.p))}</small>
             <small style="color:#56B4E9">▲ Ganhos: ${R(ganhosDe(o.p))}</small>
         </div>
@@ -874,7 +927,7 @@ function atualizarRankingMobile(){
         <span class="pos">${['🥇','🥈','🥉'][k]||k+1}</span>
         <i class="dot" style="background:${o.p.cor}">${o.i+1}</i>
         <div class="inf">
-          <b>${o.p.name}${o.p.free?' 🔑':''}${o.p.jail?' 🔒':''}${o.p.ferias?' 🏖️':''}${o.p.offline?' 🔌':''}${o.i===G.cur?' ◄':''}</b>
+          <b role="button" tabindex="0" title="Ver propriedades" style="cursor:pointer;text-decoration:underline dotted;" onclick="notaFiscal(${o.i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();notaFiscal(${o.i});}">${o.p.name}${o.p.free?' 🔑':''}${o.p.jail?' 🔒':''}${o.p.ferias?' 🏖️':''}${o.p.offline?' 🔌':''}${o.i===G.cur?' ◄':''}</b>
           <small style="color:#ffb74d">▼ Perdas: ${R(perdasDe(o.p))}</small>
           <small style="color:#56B4E9">▲ Ganhos: ${R(ganhosDe(o.p))}</small>
         </div>
@@ -2006,7 +2059,7 @@ function atualizarRankingMobile(){
         <span class="pos">${['🥇','🥈','🥉'][k]||k+1}</span>
         <i class="dot" style="background:${o.p.cor}">${o.i+1}</i>
         <div class="inf">
-          <b>${o.p.name}${o.p.free?' 🔑':''}${o.p.jail?' 🔒':''}${o.p.ferias?' 🏖️':''}${o.p.offline?' 🔌':''}${o.i===G.cur?' ◄':''}</b>
+          <b role="button" tabindex="0" title="Ver propriedades" style="cursor:pointer;text-decoration:underline dotted;" onclick="notaFiscal(${o.i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();notaFiscal(${o.i});}">${o.p.name}${o.p.free?' 🔑':''}${o.p.jail?' 🔒':''}${o.p.ferias?' 🏖️':''}${o.p.offline?' 🔌':''}${o.i===G.cur?' ◄':''}</b>
           <small style="color:#ffb74d">▼ Perdas: ${R(perdasDe(o.p))}</small>
           <small style="color:#56B4E9">▲ Ganhos: ${R(ganhosDe(o.p))}</small>
         </div>
