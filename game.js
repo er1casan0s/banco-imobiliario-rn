@@ -104,7 +104,7 @@ function pararTimerOffline() {
 
 
 // ===== JANELA MODAL COM EFEITO FLIP 3D =====
-function ask(titulo, corpo, botoes = ['OK'], tema = null, dono = null) {
+function ask(titulo, corpo, botoes = ['OK'], tema = null, dono = null, autoFecharMs = 0) {
   return new Promise(res => {
     const carta = document.getElementById('cartaElemento');
     const frente = carta.querySelector('.carta-frente');
@@ -150,6 +150,14 @@ function ask(titulo, corpo, botoes = ['OK'], tema = null, dono = null) {
     setTimeout(() => {
       carta.classList.add('virada');
     }, 600);
+
+    // ⏱️ Fecha sozinha (usado nas cartas da IA): sem botão OK
+    if (autoFecharMs > 0) {
+      setTimeout(() => {
+        document.getElementById('modal').hidden = true;
+        res(0);
+      }, autoFecharMs);
+    }
   });
 }
 
@@ -1337,7 +1345,12 @@ async function carta(p){
   tocar('carta');
 
   // 🟢 AQUI: Passa o 'p' como dono
-  await ask(TEMA_CARTA[tema].titulo, txt, ['OK'], tema, p);
+  // Contra a IA: carta da IA aparece e some em 5s (sem OK); minha carta mantém o OK
+  if (MODO === 'ia' && p.ai) {
+    await ask(TEMA_CARTA[tema].titulo, txt, [], tema, p, 5000);
+  } else {
+    await ask(TEMA_CARTA[tema].titulo, txt, ['OK'], tema, p);
+  }
 
   // 📜 todos veem a carta no histórico
   addLog(`${TEMA_CARTA[tema].icone} ${p.name} tirou ${TEMA_CARTA[tema].rotulo}: ${txt}`);
