@@ -405,7 +405,7 @@ const P = (n,p,g) => ({n,p,g,t:'p'});
 const C = (n,p)   => ({n,p,g:'preto',t:'c'});
 const S = {n:'FORTUNA?',t:'s'};
 const T = [
- {n:'INÍCIO',t:'in',img:'inicio'}, P('Av. Hermes da Fonseca',100000,'vclaro'), C('Cosern',200000), P('Parrachos de Maracajaú',60000,'vescuro'), P('Av. Itapetinga',200000,'vermelho'),
+ {n:'INÍCIO',t:'in',img:'inicio'}, P('Av. Hermes da Fonseca',100000,'vclaro'), C('Cosern',200000), P('Parrachos de Maracajaú',60000,'vescuro'), P('Av. Itapetinga',200000,'vclaro'),
  P('Av. Roberto Freire',220000,'vermelho'), C('CaboTelecom',150000), P('Rua Princesa Isabel',220000,'vermelho'), P('Av. Salgado Filho',240000,'vermelho'), S,
  {n:'PRISÃO',t:'pr',img:'prisao'}, P('Rua Chile',180000,'azul'), C('Mina Brejuí',200000), P('Ganho do Igapó',180000,'azul'),
  P('Viaduto do Quarto Centenário',200000,'azul'), S, C('Minas de Sal de Macau',150000), P('Tirol',350000,'rosa'),
@@ -743,8 +743,8 @@ function montaTabuleiro(){
     if(c.img) d.style.backgroundImage=`url(img/${c.img}.png)`;
     
     let label = c.n;
-    if(c.t==='rf') label = `Receita<br><span style="font-size:0.8em">-R$ 200.000</span>`;
-    else if(c.t==='re') label = `Restituição<br><span style="font-size:0.8em">+R$ 150.000</span>`;
+    if(c.t==='rf') label = `<span style="font-size:1.5em">💸</span><br>Receita<br><span style="font-size:0.8em">-R$ 200.000</span>`;
+    else if(c.t==='re') label = `<span style="font-size:1.5em">💰</span><br>Restituição<br><span style="font-size:0.8em">+R$ 150.000</span>`;
     else if(c.t==='p') label = `${c.n}<br><span style="font-size:0.8em">${R(c.p)}</span>`;
 
     d.innerHTML=(c.g?`<i class="band" style="background:${COR[c.g]}">${GRUPO_NUM[c.g]||''}</i>`:'')+`<b>${label}</b><em class="own"></em><div class="pw"></div><div class="houses"></div>`;
@@ -1169,14 +1169,14 @@ async function iniciarLeilao(posCasa, quemIniciou) {
          <p>Maior lance até agora: <b>${maiorLance > 0 ? R(maiorLance) : 'Nenhum'}</b></p>
          <p>Seu saldo: <b>${R(p.money)}</b></p>
          <p>Digite seu lance (mínimo ${R(valorMinimo)}) ou 0 para desistir:</p>
-         <input id="valorLance" type="number" value="${valorMinimo}" min="0" step="10000" style="width:100%; padding:8px; border-radius:5px; border:1px solid #ccc; font-size:16px;">
+         <input id="valorLance" type="text" inputmode="numeric" value="${valorMinimo.toLocaleString('pt-BR')}" placeholder="Ex.: 50.000" oninput="formatarCampoDinheiro(this)" style="width:100%; padding:8px; border-radius:5px; border:1px solid #ccc; font-size:16px;">
         `,
         ['Dar Lance', 'Desistir']
       );
 
       if (resp === 0) {
         const inputVal = document.getElementById('valorLance');
-        lance = inputVal ? parseInt(inputVal.value) || 0 : 0;
+        lance = inputVal ? lerDinheiro(inputVal.value) : 0;
       } else {
         lance = 0; // desistiu
       }
@@ -2002,14 +2002,14 @@ socket.on('leilaoIniciado', ({ posCasa, nomeCasa, precoBase, jogadorRecusou }) =
             `<p>Preço base: <b>${R(precoBase)}</b></p>
              <p>Seu saldo: <b>${R(p.money)}</b></p>
              <p>Digite seu lance (ou 0 para desistir):</p>
-             <input id="valorLanceOnline" type="number" value="${minLance}" min="0" step="10000" style="width:100%; padding:8px; border-radius:5px; border:1px solid #ccc; font-size:16px;">`,
+             <input id="valorLanceOnline" type="text" inputmode="numeric" value="${minLance.toLocaleString('pt-BR')}" placeholder="Ex.: 50.000" oninput="formatarCampoDinheiro(this)" style="width:100%; padding:8px; border-radius:5px; border:1px solid #ccc; font-size:16px;">`,
             ['Dar Lance', 'Desistir']
         );
 
         let lance = 0;
         if (resp === 0) {
             const input = document.getElementById('valorLanceOnline');
-            lance = input ? parseInt(input.value) || 0 : 0;
+            lance = input ? lerDinheiro(input.value) : 0;
         }
         
         socket.emit('enviarLance', { codigo: salaAtual, valor: lance });
