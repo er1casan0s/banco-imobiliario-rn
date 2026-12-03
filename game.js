@@ -1635,11 +1635,20 @@ socket.on('salaCriada', (c) => { salaAtual = c; $('#setup').hidden = true; $('#l
 socket.on('entrouSala', (c) => { salaAtual = c; $('#setup').hidden = true; $('#lobby').hidden = false; $('#codigoSala').textContent = c; });
 
 // ===== CHAT DA SALA DE ESPERA =====
+// cor do nome legível no fundo escuro (peão preto/escuro vira azul-claro; a cor real aparece na bolinha)
+function corLegivel(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return '#7fdcff';
+  const n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum < 0.45 ? '#cfe9ff' : '#' + m[1];
+}
 function chatAdd(m) {
   const box = $('#chatMsgs'); if (!box) return;
   const div = document.createElement('div');
   div.className = 'chat-msg';
-  div.innerHTML = `<b style="color:${esc(m.cor)}">${esc(m.nome)}:</b> ${esc(m.texto)}`;
+  div.innerHTML = `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${esc(m.cor)};border:1px solid #fff;margin-right:5px"></i>` +
+                  `<b style="color:${corLegivel(m.cor)}">${esc(m.nome)}:</b> ${esc(m.texto)}`;
   box.appendChild(div);
   while (box.children.length > 80) box.removeChild(box.firstChild);
   box.scrollTop = box.scrollHeight;
@@ -1657,6 +1666,7 @@ function enviarChat() {
   // Envia para o servidor
   socket.emit('chatLobby', { codigo: salaAtual, texto });
 }
+socket.off('chatLobby'); socket.off('chatHistorico');
 socket.on('chatLobby', chatAdd);
 socket.on('chatHistorico', lista => {
   const box = $('#chatMsgs'); if (box) box.innerHTML = '';
@@ -2068,47 +2078,6 @@ socket.on('cancelarTimer', () => {
 });
 
 // ============================================================
-// ===== CHAT DO LOBBY (ONLINE) =====
-// ============================================================
-function addChatMsg({ nome, cor, texto }) {
-  const box = document.getElementById('chatMsgs');
-  if (!box) return;
-  const div = document.createElement('div');
-  div.className = 'chat-msg';
-  div.innerHTML = `<b style="color:${cor || '#7fdcff'}">${esc(nome)}:</b> ${esc(texto)}`;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;   // rola para a última msg
-}
-
-function enviarChat() {
-  const inp = document.getElementById('chatInput');
-  if (!inp) return;
-  const texto = inp.value.trim();
-  if (!texto) return;
-  socket.emit('chatLobby', { codigo: salaAtual, texto });
-  inp.value = '';
-  inp.focus();
-}
-
-// Enter no input envia a mensagem (desktop e mobile)
-document.addEventListener('DOMContentLoaded', () => {
-  const inp = document.getElementById('chatInput');
-  if (inp) {
-    inp.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); enviarChat(); }
-    });
-  }
-});
-
-// Recebe mensagens do servidor
-socket.on('chatLobby', m => addChatMsg(m));
-socket.on('chatHistorico', lista => {
-  const box = document.getElementById('chatMsgs');
-  if (box) box.innerHTML = '';
-  (lista || []).forEach(addChatMsg);
-});
-
-// ============================================================
 // ===== RANKING MOBILE (BOTTOM SHEET) =====
 // ============================================================
 function abrirRanking(){
@@ -2158,34 +2127,6 @@ function atualizarRankingMobile(){
   const badge = document.getElementById('badgeVivos');
   if (badge) badge.textContent = G.p.filter(x=>!x.out).length;
 }
-
-function enviarChat() {
-  const inp = document.getElementById('chatInput');
-  if (!inp) return;
-  const texto = inp.value.trim();
-  if (!texto) return;
-  socket.emit('chatLobby', { codigo: salaAtual, texto });
-  inp.value = '';
-  inp.focus();
-}
-
-// Enter no input envia a mensagem
-document.addEventListener('DOMContentLoaded', () => {
-  const inp = document.getElementById('chatInput');
-  if (inp) {
-    inp.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); enviarChat(); }
-    });
-  }
-});
-
-// Recebe mensagens do servidor
-socket.on('chatLobby', m => addChatMsg(m));
-socket.on('chatHistorico', lista => {
-  const box = document.getElementById('chatMsgs');
-  if (box) box.innerHTML = '';
-  (lista || []).forEach(addChatMsg);
-});
 
 // ===== PROTEÇÃO CONTRA DUPLA ABA =====
 socket.on('expulsoPorNovaConexao', () => {
