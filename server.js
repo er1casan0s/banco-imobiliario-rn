@@ -843,7 +843,8 @@ socket.on('acaoCarta', ({ codigo }) => {   // 🔒 só o código da sala vem do 
         if (sala) {
             const j = sala.jogadores[sala.vezDe];
             if (j.id !== socket.id) return;
-            if (j.money >= 200000) { j.money -= 200000; j.jail = 0; j.pos = 10; }
+            const valor = fiancaDe(j);   // mesma regra do resto do jogo (200k na 1ª rodada, 50k na 2ª)
+            if (j.jail > 0 && j.money >= valor) { perder(j, valor); j.jail = 0; j.pos = 10; msg(codigo, `💰 ${j.name} pagou fiança de R$ ${valor.toLocaleString('pt-BR')}.`); }
             proxVez(sala,codigo);
             io.to(codigo).emit('atualizarJogo', sala);
         }
