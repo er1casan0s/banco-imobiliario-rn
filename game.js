@@ -657,6 +657,7 @@ let totalGasto = {}; let totalGanho = {};
 
 function modo(m){
   NOME = $('#nome').value.trim() || 'Jogador';
+  if($('#nome').value.trim()) store.set('nomeJogador', $('#nome').value.trim()); // 💾 lembra o nome
   if(m === 'online'){ MODO = 'online'; $('#s1').hidden = true; $('#modalOnline').hidden = false; mostrarOpcoes(); return; }
   MODO=m; $('#s1').hidden=true; $('#s2').hidden=false;
   $('#qtd').innerHTML=[2,3,4,5,6,7,8].map(n=>`<option>${n}</option>`).join('');
@@ -2212,3 +2213,10 @@ socket.on('erro', m => { alert(m); location.reload(); });
   if (r === 0) { MODO = 'online'; NOME = ses.nome; salaAtual = ses.codigo; socket.emit('reconectar', { codigo: ses.codigo, pid: PID }); }
   else { socket.emit('sairSala', { codigo: ses.codigo, pid: PID }); limparSessao(); }
 })();
+
+// 💾 Preenche o campo com o último nome usado neste aparelho
+document.addEventListener('DOMContentLoaded', () => {
+  const campo = document.getElementById('nome');
+  const salvo = store.get('nomeJogador');
+  if (campo && salvo && !campo.value) campo.value = salvo;
+});
