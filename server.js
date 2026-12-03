@@ -433,6 +433,9 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
             ganhar(j, 150000);
             acaoMsg = 'Recebeu R$ 150.000 de Restituição';
             avisos.push({ tipo: 'restituicao', jogadorId: j.id, nome: j.name, valor: 150000 });
+        } else if (casa.t === 'pr') {
+            acaoMsg = 'Caiu na Prisão, mas está só visitando.';
+            avisos.push({ tipo: 'visita', jogadorId: j.id, nome: j.name });
         } else if (casa.t === 'fe') {
             j.ferias = 2;
             acaoMsg = 'Tirou férias!';

@@ -290,7 +290,7 @@ function avisoPrisao(titulo, texto = '') {
   });
 }
 
-// lista: [{tipo, nome, valor, jogadorId | eu}]  tipos: preso, ferias, salario, falencia, faliu
+// lista: [{tipo, nome, valor, jogadorId | eu}]  tipos: preso, visita, ferias, salario, falencia, faliu
 function mostrarAvisos(lista) {
   const ps = (lista || []).map(a => {
     const eu = a.eu !== undefined ? a.eu : (a.jogadorId === socket.id);
@@ -306,6 +306,8 @@ function mostrarAvisos(lista) {
       t = eu ? ['💥', 'Você faliu!', `Perdeu metade do saldo: − ${R(a.valor)}`, '#d62d2d'] : ['💥', `${n} faliu!`, `Perdeu metade do saldo: − ${R(a.valor)}`, '#d62d2d'];
     else if (a.tipo === 'faliu')
       t = eu ? ['💥', 'Você perdeu tudo!', 'Você saiu da partida.', '#d62d2d'] : ['💥', `${n} perdeu tudo!`, 'Saiu da partida.', '#d62d2d'];
+    else if (a.tipo === 'visita')
+      t = eu ? ['🚔', 'Prisão!', 'Você está apenas visitando.', '#ff9800'] : ['🚔', `${n} está visitando a Prisão!`, 'Apenas de passagem.', '#ff9800'];
     else if (a.tipo === 'receita')
       t = eu ? ['🏛️', 'Receita Federal!', `Você pagou ${R(a.valor)} de impostos`, '#d62d2d'] : ['🏛️', `${n} caiu na Receita Federal!`, `Pagou ${R(a.valor)} de impostos`, '#d62d2d'];
     else if (a.tipo === 'restituicao')
@@ -325,6 +327,7 @@ function logAvisos(lista) {
     const m = {
       preso:       `🚓 ${n} foi preso!`,
       ferias:      `🏖️ ${n} tirou férias!`,
+      visita:      `🚔 ${n} caiu na Prisão (só visitando)`,
       salario:     `💰 ${n} passou pelo Início e recebeu o salário (+${R(a.valor || 0)})`,
       receita:     `🏛️ ${n} caiu na Receita Federal e pagou ${R(a.valor || 0)}`,
       restituicao: `🤑 ${n} recebeu a Restituição (+${R(a.valor || 0)})`,
@@ -1282,6 +1285,11 @@ async function land(p){
   } 
   else if(c.t==='s'){ 
       await carta(p); 
+  }
+  else if(c.t==='pr'){ 
+      addLog(`🚔 ${p.name} caiu na Prisão (só visitando).`); 
+      ui(); 
+      await avisoLocal('visita', p); 
   }
   else if(c.t==='fe'){ 
       p.ferias = 2; 
