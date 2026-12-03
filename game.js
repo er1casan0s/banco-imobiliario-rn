@@ -405,12 +405,12 @@ const P = (n,p,g) => ({n,p,g,t:'p'});
 const C = (n,p)   => ({n,p,g:'preto',t:'c'});
 const S = {n:'FORTUNA?',t:'s'};
 const T = [
- {n:'INÍCIO',t:'in',img:'inicio'}, P('Av. Hermes da Fonseca',100000,'vclaro'), C('Cosern',200000), P('Parrachos de Maracajaú',60000,'vescuro'), S,
+ {n:'INÍCIO',t:'in',img:'inicio'}, P('Av. Hermes da Fonseca',100000,'vclaro'), C('Cosern',200000), P('Parrachos de Maracajaú',60000,'vescuro'), P('Av. Itapetinga',200000,'vermelho'),
  P('Av. Roberto Freire',220000,'vermelho'), C('CaboTelecom',150000), P('Rua Princesa Isabel',220000,'vermelho'), P('Av. Salgado Filho',240000,'vermelho'), S,
  {n:'PRISÃO',t:'pr',img:'prisao'}, P('Rua Chile',180000,'azul'), C('Mina Brejuí',200000), P('Ganho do Igapó',180000,'azul'),
  P('Viaduto do Quarto Centenário',200000,'azul'), S, C('Minas de Sal de Macau',150000), P('Tirol',350000,'rosa'),
  {n:'Receita Federal',t:'rf',p:-200000}, P('Petrópolis',400000,'rosa'), {n:'FÉRIAS',t:'fe',img:'feriado'},
- P('Av. Rio Branco',120000,'roxo'), S, P('Av. Deodoro da Fonseca',100000,'roxo'), P('Ponte Newton Navarro',140000,'vescuro'),
+ P('Av. Rio Branco',120000,'roxo'), C("Sam's Club",150000), P('Av. Dr. João Medeiros Filho',100000,'roxo'), P('Ponte Newton Navarro',140000,'vescuro'),
  P('Av. Moema Tinoco',200000,'vescuro'), C('Parque Eólico de Rio do Fogo',200000), S, P('Av. Prudente de Morais',160000,'vclaro'),
  P('Praça Cívica',320000,'laranja'), {n:'CAMBURÃO',t:'ca',img:'camburao'}, P('Praça do Relógio (Alecrim)',300000,'laranja'), S,
  P('Av. Afonso Pena',300000,'laranja'), C('Caern',200000), P('Praia de Ponta Negra',280000,'amarelo'), P('Praia do Meio',260000,'amarelo'),
