@@ -259,6 +259,19 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
   document.head.appendChild(st);
 })();
 
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `
+  .logo-texto{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    font-family:Orbitron,'Segoe UI',sans-serif;font-weight:800;font-size:clamp(18px,4.6cqw,52px);line-height:1.15;color:#fff;
+    text-shadow:0 0 1.2cqw #00e5ff,0 0 2.5cqw #00e5ff88}
+  .logo-texto span{color:#f2c500;text-shadow:0 0 1.2cqw #f2c500}
+  body.assistindo #botoes{display:none!important}
+  #faixaAssistindo{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:50;background:#06163df0;color:#7fdcff;
+    border:1px solid #00e5ff;border-radius:20px;padding:6px 16px;font-size:14px;font-weight:700;box-shadow:0 0 14px #00e5ff66;pointer-events:none}`;
+  document.head.appendChild(st);
+})();
+
 let filaAviso = Promise.resolve();
 function aviso(emoji, titulo, texto = '', cor = '#00e5ff', ms = 2300, som = '') {
   filaAviso = filaAviso.then(() => new Promise(res => {
@@ -710,6 +723,13 @@ function montaTabuleiro(){
     </div>
     <div id="timerTurno" style="position:relative;z-index:1;flex:0 0 auto;font-size:2.4cqw;font-weight:bold;color:#f2c500;text-shadow:0 0 1cqw #000;display:none"></div>`;
   $('#board').appendChild(centro);
+
+  // 🖼️ Se a logo não carregar (ex.: arquivo ausente no servidor), mostra o título em texto
+  const imgLogo = centro.querySelector('.logo img');
+  if (imgLogo) imgLogo.addEventListener('error', () => {
+    const box = imgLogo.parentElement;
+    box.innerHTML = '<div class="logo-texto">BANCO<br>IMOBILIÁRIO<br><span>DO RN</span></div>';
+  }, { once: true });
 
   T.forEach((c,i)=>{
     const d=document.createElement('div'); d.className='cell'+(c.img?' img':'')+(c.t==='s'?' s':'');
@@ -1834,11 +1854,46 @@ socket.on('fimJogo', async (d) => {
 });
 
 function mudarCorLobby(c) { socket.emit('mudarCor', { codigo: salaAtual, novaCor: c }); }
+let ASSISTINDO = false;
+
+// 👀 liga o modo "só assistindo": esconde os botões de jogo e mostra uma faixa
+function entrarModoAssistir() {
+  ASSISTINDO = true;
+  document.body.classList.add('assistindo');
+  if (!document.getElementById('faixaAssistindo')) {
+    const f = document.createElement('div');
+    f.id = 'faixaAssistindo';
+    f.textContent = '👀 Você está assistindo a partida';
+    document.body.appendChild(f);
+  }
+}
+
+// depois de doar/vender: quer continuar vendo a partida ou sair de vez?
+async function perguntarAssistirOuSair() {
+  $('#modal').style.zIndex = 30; // fica por cima do ranking mobile
+  const r = await ask('👀 E agora?',
+    '<p style="margin:6px 0">Quer <b>ficar vendo a partida</b> ou <b>sair</b> de vez?</p>',
+    ['👀 Ficar assistindo', '🚪 Sair']);
+  return r === 0; // true = ficar assistindo
+}
+
 async function sairDoJogo() {
+  $('#modal').style.zIndex = 30;
+
+  // Quem já está só assistindo não tem bens para doar: só confirma se quer sair
+  if (ASSISTINDO) {
+    const r = await ask('🚪 Sair da partida', '<p style="margin:6px 0">Quer parar de assistir e voltar ao início?</p>',
+      ['🚪 Sair', 'Continuar assistindo']);
+    if (r === 0) { if (MODO === 'online') limparSessao(); location.reload(); }
+    return;
+  }
+
   if (MODO === 'online') {
-    // MODO ONLINE: Pergunta o que fazer e avisa o servidor
+    // MODO ONLINE: Pergunta o que fazer com os bens...
     const escolha = await perguntarDoacao();
-    
+    // ...e depois se quer continuar assistindo ou sair
+    const assistir = await perguntarAssistirOuSair();
+
     // Envia a decisão para o servidor (o servidor fará o cálculo e a transferência)
     socket.emit('sairSalaComDoacao', {
       codigo: salaAtual,
@@ -1846,6 +1901,8 @@ async function sairDoJogo() {
       acao: escolha.acao,
       alvoId: escolha.alvoId
     });
+
+    if (assistir) { entrarModoAssistir(); return; }
 
     // Volta para a tela inicial
     limparSessao();
@@ -1895,6 +1952,15 @@ async function sairDoJogo() {
   p.money = 0; // O dinheiro foi doado ou o banco comprou as propriedades
   
   ui();
+
+  // Contra a IA: pergunta se quer ficar vendo a partida ou voltar ao início
+  // (no multiplayer local a partida segue com os outros jogadores, então não pergunta)
+  if (MODO === 'ia') {
+    const assistir = await perguntarAssistirOuSair();
+    if (!assistir) { location.reload(); return; }
+    entrarModoAssistir();
+  }
+
   fim(); // Passa a vez
 }
 
