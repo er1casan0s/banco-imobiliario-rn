@@ -414,7 +414,7 @@ const T = [
  P('Av. Moema Tinoco',200000,'vescuro'), C('Parque Eólico de Rio do Fogo',200000), S, P('Av. Prudente de Morais',160000,'vclaro'),
  P('Praça Cívica',320000,'laranja'), {n:'CAMBURÃO',t:'ca',img:'camburao'}, P('Praça do Relógio (Alecrim)',300000,'laranja'), S,
  P('Av. Afonso Pena',300000,'laranja'), C('Caern',200000), P('Praia de Ponta Negra',280000,'amarelo'), P('Praia do Meio',260000,'amarelo'),
- {n:'Restituição',t:'re',p:150000}, P('Praia da Redinha',260000,'amarelo'), S
+ {n:'Restituição',t:'re',p:150000}, P('Praia da Redinha',260000,'amarelo'), P('Praia de Pipa',300000,'amarelo')
 ];
 
 const XY = i => i<=10 ? [10,10-i] : i<20 ? [20-i,0] : i<=30 ? [0,i-20] : [i-30,10];
