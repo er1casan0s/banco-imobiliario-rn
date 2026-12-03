@@ -49,6 +49,153 @@ const msg = (cod, texto) => io.to(cod).emit('resultadoDados', { a: 0, b: 0, tota
 // 🆕 classifica a carta: true = Bônus (verde) | false = Ônus (vermelho)
 const cartaEhBonus = (tipo, v) => tipo === 'm' ? v > 0 : ['all', 'free', 'start'].includes(tipo);
 
+// 🎴 Cartas de Fortuna: agora são sorteadas AQUI (o navegador não decide mais o prêmio)
+const CARTAS = [
+ // ========== SORTE / GANHOS ==========
+ ['Seu filho quebrou o braço. Pague R$ 20.000 ao Banco.','m',-20000],
+ ['Você ganhou na loteria! Receba R$ 80.000.','m',80000],
+ ['Você venceu no bolão! Todos os jogadores lhe pagam R$ 50.000.','all',50000],
+ ['Seu carro foi para a oficina. Pague R$ 60.000.','m',-60000],
+ ['IPTU atrasado! Pague R$ 100.000.','m',-100000],
+ ['Vendeu artesanato em Genipabu! Receba R$ 40.000.','m',40000],
+ ['Habeas Corpus! Guarde esta carta para sair da prisão.','free'],
+ ['Festa de aniversário: pague R$ 20.000 a cada jogador.','each',20000],
+ ['Fiscalização! Vá direto para a prisão.','jail'],
+ ['Avance até o Início e receba seu salário.','start'],
+ ['Seu time ganhou o Campeonato Potiguar! Receba R$ 120.000.','m',120000],
+ ['Passeio de buggy nas dunas: pague R$ 30.000.','m',-30000],
+ ['Apostou no América e ele perdeu : pague R$ 50.000','m',-50000],
+ ['Apostou no ABC e ele perdeu : pague R$ 50.000','m',-50000],
+ ['Apostou no ABC e ele ganhou : receba R$ 40.000','m',40000],
+ ['Apostou no América e ele ganhou : receba R$ 40.000','m',40000],
+ ['Foi no Parque das Dunas e achou uma maleta : receba R$ 20.000','m',20000],
+ ['Foi dar um rolê no NatalShopping com crush : pague R$ 25.000','m',-25000],
+ ['Ganhou o concurso DoSol : ganhe R$10.000 de todos os jogadores','all',10000],
+ ['Foi no Beco da Lama e perdeu a carteira : perdeu 50.000','m',-50000],
+ ['Recebeu herança de parentes dos outros jogadores','all',25000],
+
+ // ========== NOVAS CARTAS DE SORTE ==========
+ ['Ganhou o prêmio de melhor torcedor no estádio Arena das Dunas! Receba R$ 60.000.','m',60000],
+ ['Sua banda de forró foi contratada para o Carnatal! Receba R$ 90.000.','m',90000],
+ ['Vendeu cocadas na Praia de Ponta Negra e lucrou bem! Receba R$ 35.000.','m',35000],
+ ['Achou um tesouro enterrado na Fortaleza dos Reis Magos! Receba R$ 150.000.','m',150000],
+ ['Seu barco voltou cheio de pescado em Areia Branca! Receba R$ 70.000.','m',70000],
+ ['Ganhou um quadro raro num leilão em Galinhos! Receba R$ 110.000.','m',110000],
+ ['Foi eleito vereador em Natal e recebeu o salário adiantado! Receba R$ 130.000.','m',130000],
+ ['Seu petróleo brotou no quintal em Mossoró! Receba R$ 200.000.','m',200000],
+ ['Fez a melhor carne de sol do RN e ganhou o concurso! Receba R$ 45.000.','m',45000],
+ ['Turista gringo comprou seu artesanato de rendeira! Receba R$ 55.000.','m',55000],
+ ['Ganhou a corrida de jangadas em Pirangi do Norte! Receba R$ 75.000.','m',75000],
+ ['Vendeu a casa em Pipa por um bom preço! Receba R$ 180.000.','m',180000],
+ ['Seu restaurante em Tibau foi eleito o melhor do estado! Receba R$ 85.000.','m',85000],
+ ['Ganhou o bingo beneficente da igreja de Santa Cruz! Receba R$ 30.000.','m',30000],
+ ['Sua vaquinha no Agreste deu cria e rendeu lucro! Receba R$ 65.000.','m',65000],
+ ['Ganhou o campeonato de surfe em Baía Formosa! Receba R$ 50.000.','m',50000],
+ ['Vendeu castanha de caju em grande quantidade! Receba R$ 95.000.','m',95000],
+ ['Seu engenho de cana em Ceará-Mirim faturou alto! Receba R$ 125.000.','m',125000],
+ ['Achou uma moeda de ouro no Mercado Público de Natal! Receba R$ 140.000.','m',140000],
+ ['Ganhou o prêmio de melhor cuscuz do RN! Receba R$ 40.000.','m',40000],
+ ['Tirou a sorte grande no bingo do Natal Shopping! Receba R$ 100.000.','m',100000],
+ ['Seu canal no YouTube sobre o RN viralizou! Receba R$ 160.000.','m',160000],
+ ['Vendeu o carro por mais do que comprou! Receba R$ 70.000.','m',70000],
+ ['Recebeu uma indenização inesperada do Banco! Receba R$ 115.000.','m',115000],
+ ['Ganhou uma bicicleta numa rifa em Parnamirim! Receba R$ 25.000.','m',25000],
+ ['Sua loja em Caicó vendeu tudo no São João! Receba R$ 105.000.','m',105000],
+ ['Foi sorteado no consórcio do Banco! Receba R$ 170.000.','m',170000],
+ ['Ganhou um prêmio de fotografia com a lua de Natal! Receba R$ 60.000.','m',60000],
+ ['Seu filho passou no vestibular da UFRN! Receba R$ 50.000 de bônus.','m',50000],
+ ['Encontrou uma mala de dinheiro na Praia dos Artistas! Receba R$ 190.000.','m',190000],
+ ['Vendeu mel de engenho em Serra Negra do Norte! Receba R$ 45.000.','m',45000],
+ ['Ganhou o concurso de quadrilha junina em Mossoró! Receba R$ 55.000.','m',55000],
+ ['Seu jumento ganhou a corrida em São José de Mipibu! Receba R$ 35.000.','m',35000],
+ ['Recebeu uma herança de um tio distante em Lisboa! Receba R$ 220.000.','m',220000],
+ ['Ganhou o festival de jazz em Pipa! Receba R$ 80.000.','m',80000],
+ ['Sua pousada em Tibau do Sul lotou na alta temporada! Receba R$ 150.000.','m',150000],
+ ['Achou petróleo na praia de Areia Preta? Brincadeira, mas rendeu R$ 90.000.','m',90000],
+ ['Ganhou o prêmio de melhor queijo coalho artesanal! Receba R$ 65.000.','m',65000],
+ ['Sua vaquinha leiteira em Lajes produziu recorde! Receba R$ 75.000.','m',75000],
+ ['Vendeu ovos de codorna em João Câmara e lucrou! Receba R$ 30.000.','m',30000],
+ ['Recebeu um bônus da Caern por economia de água! Receba R$ 40.000.','m',40000],
+ ['Ganhou o campeonato de futebol de areia em Ponta Negra! Receba R$ 85.000.','m',85000],
+ ['Seu restaurante de camarão em Galinhos faturou alto! Receba R$ 120.000.','m',120000],
+ ['Ganhou uma viagem para Fernando de Noronha e revendeu! Receba R$ 100.000.','m',100000],
+
+ // ========== NOVAS CARTAS DE AZAR ==========
+ ['O carro quebrou na BR-101 e a oficina cobrou caro! Pague R$ 45.000.','m',-45000],
+ ['Foi multado por excesso de velocidade na Av. Salgado Filho! Pague R$ 30.000.','m',-30000],
+ ['Seu celular caiu no mar em Maracajaú! Pague R$ 25.000.','m',-25000],
+ ['Perdeu a carteira no Carnatal! Pague R$ 20.000.','m',-20000],
+ ['Foi assaltado na Praia de Ponta Negra! Pague R$ 35.000.','m',-35000],
+ ['O telhado da sua casa voou com o vento em Natal! Pague R$ 80.000.','m',-80000],
+ ['Sua conta de luz da Cosern veio altíssima! Pague R$ 40.000.','m',-40000],
+ ['Teve que pagar fiança para um amigo preso no Camburão! Pague R$ 60.000.','m',-60000],
+ ['A seca no Seridó matou sua plantação! Pague R$ 90.000.','m',-90000],
+ ['Sua jangada afundou em Areia Branca! Pague R$ 50.000.','m',-50000],
+ ['Foi picado por uma água-viva em Pirangi! Pague R$ 15.000.','m',-15000],
+ ['O ar-condicionado quebrou no verão de 40 graus! Pague R$ 30.000.','m',-30000],
+ ['Sua moto foi roubada em Mossoró! Pague R$ 45.000.','m',-45000],
+ ['Perdeu a aposta no jogo do ABC e pagou caro! Pague R$ 55.000.','m',-55000],
+ ['Teve que reformar a casa depois da chuva em Natal! Pague R$ 70.000.','m',-70000],
+ ['Sua nota fiscal foi cancelada e você perdeu o valor! Pague R$ 65.000.','m',-65000],
+ ['Foi parado na blitz da Lei Seca e pagou multa! Pague R$ 25.000.','m',-25000],
+ ['O IPVA do seu carro atrasou e veio com juros! Pague R$ 35.000.','m',-35000],
+ ['Foi cobrado por um serviço que não contratou! Pague R$ 20.000.','m',-20000],
+ ['A enchente na Ribeira levou seus móveis! Pague R$ 75.000.','m',-75000],
+ ['Sua loja em Caicó foi assaltada no São João! Pague R$ 85.000.','m',-85000],
+ ['Teve que pagar pensão atrasada do filho! Pague R$ 60.000.','m',-60000],
+ ['O pneu do carro furou na estrada e o conserto foi caro! Pague R$ 18.000.','m',-18000],
+ ['Foi demitido e teve que pagar as contas do mês! Pague R$ 100.000.','m',-100000],
+ ['Sua encomenda dos Correios foi extraviada! Pague R$ 22.000.','m',-22000],
+ ['O dentista cobrou caro pelo tratamento! Pague R$ 28.000.','m',-28000],
+ ['Foi ao médico e descobriu uma doença rara! Pague R$ 110.000.','m',-110000],
+ ['O banco cobrou tarifas indevidas (mas você perdeu a causa)! Pague R$ 15.000.','m',-15000],
+ ['Foi multado por pescar em época de defeso! Pague R$ 40.000.','m',-40000],
+ ['Seu cavalo fugiu e você teve que pagar pela busca! Pague R$ 32.000.','m',-32000],
+ ['A festa de casamento estourou o orçamento! Pague R$ 95.000.','m',-95000],
+ ['Seu filho quebrou o vidro do vizinho com a bola! Pague R$ 12.000.','m',-12000],
+ ['Foi enganado por um golpe no WhatsApp! Pague R$ 48.000.','m',-48000],
+ ['A diarista quebrou sua TV nova! Pague R$ 38.000.','m',-38000],
+ ['Foi ao dentista e precisou de implante! Pague R$ 70.000.','m',-70000],
+ ['O cachorro comeu o sofá novo! Pague R$ 26.000.','m',-26000],
+ ['Seu cartão de crédito foi clonado! Pague R$ 52.000.','m',-52000],
+ ['Perdeu o voo para Fernando de Noronha e não teve reembolso! Pague R$ 60.000.','m',-60000],
+ ['Foi ao show do artista famoso e o ingresso foi caro! Pague R$ 20.000.','m',-20000],
+ ['A tinta do seu carro descascou com o sol do RN! Pague R$ 28.000.','m',-28000],
+ ['Sua rede social foi hackeada e você perdeu seguidores (e dinheiro)! Pague R$ 18.000.','m',-18000],
+ ['O gás acabou no meio do churrasco e você teve que comprar outro! Pague R$ 10.000.','m',-10000],
+ ['Foi ao oftalmologista e precisou de óculos novos! Pague R$ 24.000.','m',-24000],
+ ['Um hacker invadiu o sua conta e roubou 50% do seu saldo.','bankrupt'],
+
+ // ========== CARTAS ESPECIAIS (all / each / free / jail / start) ==========
+ ['Ganhou o concurso de melhor fantasia no Carnatal! Todos os jogadores lhe pagam R$ 30.000.','all',30000],
+ ['Fez aniversário e ganhou presente de todos os jogadores! Receba R$ 25.000 de cada.','all',25000],
+ ['Ganhou uma aposta contra todos os jogadores no jogo do América! Receba R$ 40.000 de cada.','all',40000],
+ ['Seu time ganhou o clássico e todos os torcedores rivais lhe pagam R$ 20.000.','all',20000],
+ ['Vendeu um terreno em Pipa por um preço alto e todos os jogadores querem sua comissão! Receba R$ 35.000 de cada.','all',35000],
+ ['Foi eleito o melhor cozinheiro do RN e todos os jogadores pagam R$ 15.000 pelo prato.','all',15000],
+ ['Seu som automotivo foi eleito o melhor da cidade e todos pagam R$ 20.000 para ouvir.','all',20000],
+ ['Ganhou o bingo da terceira idade e todos os jogadores contribuem com R$ 10.000.','all',10000],
+ ['Sua casa foi sorteada no programa de TV e todos os jogadores pagam R$ 45.000 de taxa.','all',45000],
+ ['Descobriu uma fonte de água no seu quintal e todos os jogadores pagam R$ 18.000 para usar.','all',18000],
+ ['Foi ao médico e o tratamento custou caro! Pague R$ 25.000 a cada jogador (que riu de você).','each',25000],
+ ['Fez uma festa junina e gastou demais! Pague R$ 30.000 a cada jogador.','each',30000],
+ ['Perdeu uma aposta para todos os jogadores no jogo do ABC! Pague R$ 20.000 a cada.','each',20000],
+ ['Sua empresa faliu e você deve salários! Pague R$ 35.000 a cada jogador.','each',35000],
+ ['Comprou uma rodada de cerveja para todos no bar do Beco da Lama! Pague R$ 15.000 a cada.','each',15000],
+ ['Foi ao casamento do amigo e o presente foi caro! Pague R$ 12.000 a cada jogador.','each',12000],
+ ['Sua vaquinha de leite secou e você deve a todos os jogadores! Pague R$ 18.000 a cada.','each',18000],
+ ['Habeas Corpus! Guarde esta carta para sair da prisão.','free'],
+ ['Mandado de soltura! Use quando for preso para sair imediatamente.','free'],
+ ['Advogado conseguiu sua liberdade! Guarde esta carta para sair da prisão.','free'],
+ ['Fiscalização da Receita Federal! Vá direto para a prisão.','jail'],
+ ['A polícia te pegou com contrabando em Macau! Vá direto para a prisão.','jail'],
+ ['Foi pego dirigindo sem CNH! Vá direto para a prisão.','jail'],
+ ['Foi acusado de fraude no Banco e vai preso! Vá direto para a prisão.','jail'],
+ ['Avance até o Início e receba seu salário.','start'],
+ ['Volte ao Início para buscar seu pagamento atrasado! Receba o salário.','start'],
+ ['Seu contracheque chegou! Avance ao Início e receba R$ 200.000.','start']
+];
+
 // guarda a identidade (pid) sem enviá-la aos outros jogadores
 const comPid = (j, pid) => Object.defineProperty(j, 'pid', { value: pid });
 
@@ -379,6 +526,7 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
 
         const casa = T[j.pos];
         let acao = null;
+        let cartaSorteada = null;
         let acaoMsg = '';
 
         if (casa.t === 'p' || casa.t === 'c') {
@@ -448,6 +596,9 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
             avisos.push({ tipo: 'ferias', jogadorId: j.id, nome: j.name });
         } else if (casa.t === 's') {
             acao = 'carta';
+            const [ctxt, ctipo, cv] = CARTAS[Math.floor(Math.random() * CARTAS.length)];
+            cartaSorteada = { txt: ctxt, tipo: ctipo, v: cv || 0 };
+            sala.cartaPendente = { jogadorId: j.id, ...cartaSorteada };
         }
 
         varrerFalencias(sala, codigo, avisos);
@@ -456,9 +607,9 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
 
                const resultado = { a, b, total, jogador: j.name, jogadorId: j.id, posIni, posFinal: j.pos, acaoMsg, avisos };
         // só quem jogou recebe a janela (comprar, carta, preso)
-        socket.emit('resultadoDados', { ...resultado, acao });
+        socket.emit('resultadoDados', { ...resultado, acao, carta: cartaSorteada });
         // os outros só veem o peão andar e o aviso no histórico
-        socket.to(codigo).emit('resultadoDados', { ...resultado, acao: null, decidindo: acao === 'comprar' });
+        socket.to(codigo).emit('resultadoDados', { ...resultado, acao: null, decidindo: acao === 'comprar', cartaVista: cartaSorteada });
 
         if (!acao && casa.t !== 'ca') {
             proxVez(sala,codigo);
@@ -585,11 +736,15 @@ socket.on('animarCompra', ({ pos, cor }) => {
 });
 
 
-socket.on('acaoCarta', ({ codigo, tipo, v, txt }) => {   // 🆕 recebe txt
+socket.on('acaoCarta', ({ codigo }) => {   // 🔒 só o código da sala vem do cliente
     const sala = salas[codigo]; if (!sala) return;
-    v = Number(v) || 0;
     const j = sala.jogadores[sala.vezDe];
     if (j.id !== socket.id) return; // só o jogador da vez aplica a carta
+    // usa a carta que o SERVIDOR sorteou (ignora qualquer valor vindo do navegador)
+    const pend = sala.cartaPendente;
+    if (!pend || pend.jogadorId !== socket.id) return;
+    delete sala.cartaPendente;
+    const { tipo, txt } = pend; const v = Number(pend.v) || 0;
 
     // 🆕 mostra a carta no histórico de TODOS os jogadores
     const ehBonus = cartaEhBonus(tipo, v);

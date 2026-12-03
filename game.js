@@ -1791,6 +1791,14 @@ socket.on('resultadoDados', async (d) => {
     return;
   }
 
+  // 🎴 os outros jogadores veem a carta por 5 segundos (sem OK)
+  if (d.cartaVista && d.jogadorId !== socket.id && $('#modal').hidden) {
+    const cv = d.cartaVista;
+    const temaV = classificaCarta(cv.tipo, cv.v);
+    tocar('carta');
+    ask(TEMA_CARTA[temaV].titulo, cv.txt, [], temaV, { name: d.jogador }, 5000);
+  }
+
   // só o jogador da vez decide; os outros só veem o aviso no histórico
     if (d.jogadorId !== socket.id || !d.acao) {
     if (d.decidindo) addLog(`⏳ ${esc(d.jogador)} está decidindo se compra ${T[d.posFinal].n}...`);
@@ -1809,12 +1817,13 @@ socket.on('resultadoDados', async (d) => {
       socket.emit(r === 0 ? 'pagarFianca' : 'avancarVez', salaAtual);
     });
   }
-  else if (d.acao === 'carta') {
-  const [txt,tipo,v] = CARTAS[Math.random()*CARTAS.length|0];
+  else if (d.acao === 'carta' && d.carta) {
+  // 🎴 a carta foi sorteada pelo servidor; aqui só mostramos
+  const { txt, tipo, v } = d.carta;
   const tema = classificaCarta(tipo, v);
   tocar('carta'); // 🔊
   ask(TEMA_CARTA[tema].titulo, txt, ['OK'], tema)
-    .then(() => socket.emit('acaoCarta', { codigo: salaAtual, tipo, v, txt })); // ← agora envia txt
+    .then(() => socket.emit('acaoCarta', { codigo: salaAtual }));
 }
 });
 
