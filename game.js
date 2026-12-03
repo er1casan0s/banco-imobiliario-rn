@@ -1097,6 +1097,7 @@ async function turno(){
       await sleep(800);
       await rolar();
       await sleep(400);
+      if(!p.out) await iaNegociar(p);    // 🤝 IA propõe troca para fechar um grupo
       if(!p.out) await iaConstruir(p);   // 🟢 IA constrói se completou grupos e tem dinheiro
       await sleep(500);
       fim();
@@ -1603,6 +1604,88 @@ function construir(){
   ask('🏠 Construir', lista(), ['Fechar']);
 }
 
+// ===== 🤖 NEGOCIAÇÃO DA IA (propõe e avalia trocas) =====
+const grupoDe = i => T.map((c,k)=>k).filter(k => T[k].t==='p' && T[k].g===T[i].g);
+const construida = i => (G.casas[i]||0) > 0 || (G.hotel[i]||0) > 0;
+
+// quanto a casa i vale para o jogador "para" (preço + bônus se ajuda a fechar um grupo)
+function iaValor(i, para){
+  const c = T[i]; let v = c.p || 0;
+  if(c.t === 'p'){
+    const gr = grupoDe(i);
+    const minhas = gr.filter(k => k!==i && G.own[k]===para).length;
+    if(minhas === gr.length-1) v *= 2.2;       // completa o monopólio
+    else if(minhas > 0) v *= 1.25;
+  } else if(c.t === 'c'){
+    const q = T.filter((x,k) => x.t==='c' && k!==i && G.own[k]===para).length;
+    v *= 1 + 0.2*q;                            // mais empresas = mais valiosa
+  }
+  if(G.mort[i]) v *= 0.5;
+  return v;
+}
+// quanto custa para "de" entregar a casa i a "para" (cobra caro se isso dá um monopólio ao rival)
+function iaCustoDar(i, de, para){
+  let v = iaValor(i, de);
+  if(T[i].t === 'p' && grupoDe(i).every(k => k===i || G.own[k]===para)) v *= 2;
+  return v;
+}
+// a IA "ai" aceita? dar/receber = casa (ou -1); dinheiroParaAi > 0: ela recebe, < 0: ela paga
+function iaAvaliaTroca(ai, outro, dar, receber, dinheiroParaAi){
+  if((dar>=0 && construida(dar)) || (receber>=0 && construida(receber))) return false;
+  if(dinheiroParaAi < 0 && G.p[ai].money + dinheiroParaAi < 100000) return false;
+  const rec = (receber>=0 ? iaValor(receber, ai) : 0) + Math.max(dinheiroParaAi, 0);
+  const ded = (dar>=0 ? iaCustoDar(dar, ai, outro) : 0) + Math.max(-dinheiroParaAi, 0);
+  return rec >= ded * 1.08;
+}
+// a IA procura a casa que falta para fechar um grupo e faz uma oferta generosa (casa + dinheiro)
+async function iaNegociar(p){
+  const a = G.cur;
+  if(p.out) return;
+  if(p.negCool > 0){ p.negCool--; return; }       // esperou depois de uma recusa
+  const RESERVA = 200000, FATOR = 1.6;
+  let melhor = null;
+  const grupos = [...new Set(T.filter(c => c.t==='p').map(c => c.g))];
+  const protegida = i => T[i].t==='p' && grupoDe(i).filter(k => G.own[k]===a).length >= grupoDe(i).length-1;
+  for(const g of grupos){
+    const gr = T.map((c,k)=>k).filter(k => T[k].t==='p' && T[k].g===g);
+    const faltam = gr.filter(k => G.own[k] !== a);
+    if(faltam.length !== 1) continue;
+    const x = faltam[0], k = G.own[x];
+    if(k < 0 || G.p[k].out || construida(x) || G.mort[x]) continue;   // sem dono: compra normal
+    const alvoVal = T[x].p * FATOR;
+    const dars = [-1, ...T.map((c,i)=>i).filter(i => G.own[i]===a && i!==x && !construida(i) && !G.mort[i] && !protegida(i)
+        && !(T[i].t==='p' && grupoDe(i).every(m => m===i || G.own[m]===k)))];
+    dars.forEach(d => {
+      const valDar = d >= 0 ? T[d].p : 0;
+      const cash = Math.max(0, Math.ceil((alvoVal - valDar) / 1000) * 1000);
+      if(p.money - cash < RESERVA) return;
+      if(!melhor || cash < melhor.cash || (cash === melhor.cash && d >= 0 && melhor.d < 0)) melhor = {x, k, d, cash};
+    });
+  }
+  if(!melhor) return;
+  const {x, k, d, cash} = melhor, o = G.p[k];
+  addLog(`🤝 ${p.name} propôs uma negociação a ${o.name}.`);
+  ui();
+  let ok;
+  if(o.ai) ok = iaAvaliaTroca(k, a, x, d, cash);
+  else {
+    const r = await ask(`🤝 Proposta de ${esc(p.name)}`,
+      `<p>${esc(p.name)} quer negociar com você:</p>
+       Ele te dá: <b>${d >= 0 ? T[d].n : 'nenhuma propriedade'}</b>${cash ? ` + <b>${R(cash)}</b>` : ''}<br>
+       Ele quer: <b>${T[x].n}</b>`,
+      ['Aceitar', 'Recusar'], null, p);
+    ok = r === 0;
+  }
+  if(!ok){ p.negCool = 3; addLog(`🤝 ${o.name} recusou a proposta de ${p.name}.`); return; }
+  if(d >= 0) G.own[d] = k;
+  G.own[x] = a;
+  p.money -= cash; o.money += cash;
+  totalGasto[p.name] += cash; totalGanho[o.name] += cash;
+  addLog(`🤝 Negócio fechado entre ${p.name} e ${o.name}!`);
+  ui();
+  await aviso('🤝', 'Negócio fechado!', `${esc(p.name)} ficou com ${T[x].n}`, '#43a047');
+}
+
 function negociar(){ 
   const me = G.cur;
   const outros = G.p.map((p,i)=>i).filter(i=>i!==me && !G.p[i].out);
@@ -1653,7 +1736,7 @@ function negociar(){
 
     let ok;
     if (o.ai) {
-      ok = dou >= recebo * 1.1;
+      ok = iaAvaliaTroca(j, me, x, m, d);   // IA avalia pelo valor real (grupos, monopólio, dinheiro)
     } else {
       // jogador humano: pergunta para ele antes de fechar
       const quem = esc(G.p[me].name);
