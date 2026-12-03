@@ -14,6 +14,7 @@ socket.on('salaCriada', cod => {
 });
 
 socket.on('entrouSala', cod => {
+  store.del('jogoOffline');
   salaAtual = cod;
   salvarSessao();
 });
@@ -333,7 +334,7 @@ function mostrarAvisos(lista) {
     else if (a.tipo === 'faliu')
       t = eu ? ['💥', 'Você perdeu tudo!', 'Você saiu da partida.', '#d62d2d'] : ['💥', `${n} perdeu tudo!`, 'Saiu da partida.', '#d62d2d'];
     else if (a.tipo === 'visita')
-      t = eu ? ['🚔', 'Prisão!', 'Você está apenas visitando.', '#ff9800'] : ['🚔', `${n} está visitando a Prisão!`, 'Apenas de passagem.', '#ff9800'];
+      t = eu ? ['🚔', 'Prisão!', 'Perde 1 rodada ou paga R$ 5.000 para sair.', '#ff9800'] : ['🚔', `${n} caiu na Prisão!`, 'Perde 1 rodada ou paga R$ 5.000.', '#ff9800'];
     else if (a.tipo === 'receita')
       t = eu ? ['🏛️', 'Receita Federal!', `Você pagou ${R(a.valor)} de impostos`, '#d62d2d'] : ['🏛️', `${n} caiu na Receita Federal!`, `Pagou ${R(a.valor)} de impostos`, '#d62d2d'];
     else if (a.tipo === 'restituicao')
@@ -353,7 +354,7 @@ function logAvisos(lista) {
     const m = {
       preso:       `🚓 ${n} foi preso!`,
       ferias:      `🏖️ ${n} tirou férias!`,
-      visita:      `🚔 ${n} caiu na Prisão (só visitando)`,
+      visita:      `🚔 ${n} caiu na Prisão (perde 1 rodada ou paga R$ 5.000)`,
       salario:     `💰 ${n} passou pelo Início e recebeu o salário (+${R(a.valor || 0)})`,
       receita:     `🏛️ ${n} caiu na Receita Federal e pagou ${R(a.valor || 0)}`,
       restituicao: `🤑 ${n} recebeu a Restituição (+${R(a.valor || 0)})`,
@@ -378,6 +379,7 @@ function resumoLocal() {
   return G.p.map((p, i) => ({ name: p.name, cor: p.cor, patrimonio: patrimonio(p, i), ganho: totalGanho[p.name] || 0, gasto: totalGasto[p.name] || 0, out: !!p.out }));
 }
 function voltarParaInicio() {
+  limparJogoOffline();
    // 🟢 AQUI: Esconde o botão de ranking
   const btn = document.getElementById('btnRankingFlutuante');
   const modal = document.getElementById('modalRanking');
@@ -391,6 +393,7 @@ function voltarParaInicio() {
   }
 
 async function fimDeJogo(nome, eu, resumo) {
+  limparJogoOffline();
   tocar(eu ? 'vitoria' : 'derrota'); // 🔊
   await aviso('🏆', eu ? 'VOCÊ GANHOU!' : `${esc(nome)} venceu!`,
     eu ? 'Todos os outros jogadores saíram ou faliram.' : 'A partida terminou.', '#f2c500', 3200);
@@ -593,7 +596,9 @@ let AC; let MODO = 'ia', NOME = '';
 // ===== PRISÃO =====
 const FIANCA = 200000;      // fiança na 1ª rodada presa
 const FIANCA_2 = 50000;     // fiança na 2ª rodada presa
-const fiancaDe = p => p.jail === 2 ? FIANCA : FIANCA_2;
+const FIANCA_VISITA = 5000; // casa PRISÃO (visita): paga R$ 5.000 para sair, senão perde 1 rodada
+// jail: 3 = parou na casa Prisão · 2 = Camburão/carta (1ª rodada) · 1 = Camburão/carta (2ª rodada)
+const fiancaDe = p => p.jail === 3 ? FIANCA_VISITA : (p.jail === 2 ? FIANCA : FIANCA_2);
 
 // ===== EMPRESAS (cartas pretas) =====
 // quem tem TODAS as empresas cobra o dobro: R$ 160.000 × dados (em vez de R$ 80.000)
@@ -794,7 +799,7 @@ function cardCasa(i){
   } else {
     const txt = {
       in:'Ao passar ou parar aqui, você recebe <b>R$ 200.000</b> de salário.',
-      pr:'Apenas visitando. Quem é preso fica aqui.',
+      pr:'Quem para aqui <b>perde 1 rodada</b> sem jogar, ou paga <b>R$ 5.000</b> para sair (ou usa um Habeas Corpus). Quem é preso fica aqui.',
       ca:'Quem cai aqui vai preso por <b>2 rodadas</b>. Fiança: <b>R$ 200.000</b> na 1ª rodada e <b>R$ 50.000</b> na 2ª, ou use um Habeas Corpus.',
       fe:'Você fica <b>2 rodadas</b> sem jogar.',
       s:'Sorteia uma carta de Fortuna: pode dar ou tirar dinheiro, prender, ou ser a Carta do Hacker.',
@@ -1021,8 +1026,18 @@ async function liberarHipotecadasLocal(idx){
   await aviso('🏦', `${esc(p.name)} perdeu propriedades`, `${nomes.map(esc).join(', ')} voltou ao banco`, '#d62d2d', 3000);
 }
 
+// 💾 salva a partida (IA / Multiplayer local) no começo de cada vez, para poder voltar depois do F5
+function salvarJogoOffline(){
+  if(MODO === 'online') return;
+  try {
+    store.set('jogoOffline', JSON.stringify({ MODO, NOME, G, totalGasto, totalGanho, quando: Date.now() }));
+  } catch(e) {}
+}
+const limparJogoOffline = () => store.del('jogoOffline');
+
 async function turno(){
   const p=G.p[G.cur]; G.rolled=false; G.busy=true; G.duplas=0;
+  salvarJogoOffline();
   await liberarHipotecadasLocal(G.cur);
   ui();
 
@@ -1043,10 +1058,10 @@ async function turno(){
       const botoes = [], acoes = [];
       if(temHabeas){ botoes.push(`🔑 Usar Habeas Corpus (${p.free})`); acoes.push('habeas'); }
       if(podeFianca){ botoes.push(`💰 Pagar fiança (${R(valorFianca)})`); acoes.push('fianca'); }
-      if(p.jail === 2 || !podeFianca){ botoes.push('🔒 Ficar preso'); acoes.push('ficar'); }
+      if(p.jail === 2 || p.jail === 3 || !podeFianca){ botoes.push(p.jail === 3 ? '⏭ Ficar (perder a vez)' : '🔒 Ficar preso'); acoes.push('ficar'); }
       const r = await ask(`🔒 ${esc(p.name)} está preso`,
-        `Saldo: <b>${R(p.money)}</b><br>Fiança (${p.jail===2 ? '1ª' : '2ª'} rodada): <b>${R(valorFianca)}</b>${podeFianca ? '' : ' <small>(saldo insuficiente)</small>'}<br>` +
-        `Habeas Corpus: <b>${p.free}</b><br><small>${p.jail===2 ? `Se ficar, perde esta vez. Na próxima a fiança cai para ${R(FIANCA_2)}.` : 'Última rodada presa: pague a fiança e jogue normalmente.'}</small>`,
+        `Saldo: <b>${R(p.money)}</b><br>${p.jail===3 ? 'Saída da Prisão' : `Fiança (${p.jail===2 ? '1ª' : '2ª'} rodada)`}: <b>${R(valorFianca)}</b>${podeFianca ? '' : ' <small>(saldo insuficiente)</small>'}<br>` +
+        `Habeas Corpus: <b>${p.free}</b><br><small>${p.jail===3 ? 'Se ficar, perde esta vez e depois joga normalmente.' : (p.jail===2 ? `Se ficar, perde esta vez. Na próxima a fiança cai para ${R(FIANCA_2)}.` : 'Última rodada presa: pague a fiança e jogue normalmente.')}</small>`,
         botoes);
       escolha = acoes[r];
     }
@@ -1061,6 +1076,11 @@ async function turno(){
       addLog(`💰 ${p.name} pagou fiança de ${R(valorFianca)} e saiu da prisão.`);
       ui();
       await aviso('💰', `${esc(p.name)} pagou a fiança`, `− ${R(valorFianca)}`, '#43a047');
+    } else if(p.jail === 3){
+      p.jail = 0;
+      addLog(`⏭ ${p.name} ficou uma rodada na Prisão e perdeu a vez.`);
+      if(p.ai) await aviso('🚔', `${esc(p.name)} perdeu a vez`, 'Ficou na Prisão.', '#ff9800');
+      return fim(true);
     } else if(p.jail === 2){
       p.jail = 1;
       addLog(`🔒 ${p.name} ficou preso e perdeu a vez.`);
@@ -1328,7 +1348,8 @@ async function land(p){
       await carta(p); 
   }
   else if(c.t==='pr'){ 
-      addLog(`🚔 ${p.name} caiu na Prisão (só visitando).`); 
+      p.jail = 3; // 🚔 caiu na Prisão: perde 1 rodada ou paga R$ 5.000 para sair
+      addLog(`🚔 ${p.name} caiu na Prisão: perde a próxima rodada ou paga ${R(FIANCA_VISITA)} para sair.`); 
       ui(); 
       await avisoLocal('visita', p); 
   }
@@ -1841,10 +1862,10 @@ socket.on('decidirPrisao', async ({ fianca, podeFianca, habeas, rodada }) => {
   const botoes = [], acoes = [];
   if (habeas > 0) { botoes.push(`🔑 Usar Habeas Corpus (${habeas})`); acoes.push('habeas'); }
   if (podeFianca) { botoes.push(`💰 Pagar fiança (${R(fianca)})`); acoes.push('fianca'); }
-  if (rodada === 2 || !podeFianca) { botoes.push('🔒 Ficar preso'); acoes.push('ficar'); }
+  if (rodada === 2 || rodada === 3 || !podeFianca) { botoes.push(rodada === 3 ? '⏭ Ficar (perder a vez)' : '🔒 Ficar preso'); acoes.push('ficar'); }
   const r = await ask('🔒 Você está preso',
-    `Fiança (${rodada === 2 ? '1ª' : '2ª'} rodada): <b>${R(fianca)}</b>${podeFianca ? '' : ' <small>(saldo insuficiente)</small>'}<br>Habeas Corpus: <b>${habeas}</b><br>` +
-    `<small>${rodada === 2 ? `Se ficar, perde esta vez. Na próxima a fiança cai para ${R(FIANCA_2)}.` : 'Última rodada presa: pague a fiança e jogue normalmente.'}</small>`, botoes);
+    `${rodada === 3 ? 'Saída da Prisão' : `Fiança (${rodada === 2 ? '1ª' : '2ª'} rodada)`}: <b>${R(fianca)}</b>${podeFianca ? '' : ' <small>(saldo insuficiente)</small>'}<br>Habeas Corpus: <b>${habeas}</b><br>` +
+    `<small>${rodada === 3 ? 'Se ficar, perde esta vez e depois joga normalmente.' : (rodada === 2 ? `Se ficar, perde esta vez. Na próxima a fiança cai para ${R(FIANCA_2)}.` : 'Última rodada presa: pague a fiança e jogue normalmente.')}</small>`, botoes);
   socket.emit('escolhaPrisao', { codigo: salaAtual, escolha: acoes[r] });
 });
 socket.on('fecharPrisao', () => { $('#modal').hidden = true; });
@@ -1929,7 +1950,7 @@ async function sairDoJogo() {
   if (ASSISTINDO) {
     const r = await ask('🚪 Sair da partida', '<p style="margin:6px 0">Quer parar de assistir e voltar ao início?</p>',
       ['🚪 Sair', 'Continuar assistindo']);
-    if (r === 0) { if (MODO === 'online') limparSessao(); location.reload(); }
+    if (r === 0) { if (MODO === 'online') limparSessao(); limparJogoOffline(); location.reload(); }
     return;
   }
 
@@ -2002,7 +2023,7 @@ async function sairDoJogo() {
   // (no multiplayer local a partida segue com os outros jogadores, então não pergunta)
   if (MODO === 'ia') {
     const assistir = await perguntarAssistirOuSair();
-    if (!assistir) { location.reload(); return; }
+    if (!assistir) { limparJogoOffline(); location.reload(); return; }
     entrarModoAssistir();
   }
 
@@ -2221,6 +2242,28 @@ socket.on('erro', m => { alert(m); location.reload(); });
   const r = await ask('🔄 Voltar para a partida?', `Você estava na sala <b>${esc(ses.codigo)}</b> como <b>${esc(ses.nome)}</b>.`, ['Voltar', 'Não']);
   if (r === 0) { MODO = 'online'; NOME = ses.nome; salaAtual = ses.codigo; socket.emit('reconectar', { codigo: ses.codigo, pid: PID }); }
   else { socket.emit('sairSala', { codigo: ses.codigo, pid: PID }); limparSessao(); }
+})();
+
+// 🔄 atualizou a página no meio de uma partida contra a IA / Multiplayer local: pergunta se quer voltar
+(async () => {
+  if (store.get('sessao')) return;           // sessão online tem prioridade
+  let s = null;
+  try { s = JSON.parse(store.get('jogoOffline', 'null')); } catch (e) {}
+  if (!s || !s.G || !Array.isArray(s.G.p) || !s.G.p.length) return;
+  const tipo = s.MODO === 'ia' ? 'contra a IA' : 'Multiplayer local';
+  const nomes = s.G.p.filter(x => !x.out).map(x => esc(x.name)).join(', ');
+  const r = await ask('🔄 Voltar para a partida?',
+    `Você estava numa partida <b>${tipo}</b>.<br><small>Jogadores: ${nomes}</small>`, ['Voltar ao jogo', 'Sair']);
+  if (r !== 0) { limparJogoOffline(); return; }
+  AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+  MODO = s.MODO; NOME = s.NOME || NOME;
+  G = s.G;
+  totalGasto = s.totalGasto || {}; totalGanho = s.totalGanho || {};
+  $('#setup').hidden = true; $('#jogo').hidden = false;
+  $('#btnRankingFlutuante').hidden = false;
+  $('#modalRanking').hidden = false;
+  montaTabuleiro();
+  turno();
 })();
 
 // 💾 Preenche o campo com o último nome usado neste aparelho

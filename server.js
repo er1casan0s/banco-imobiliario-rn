@@ -217,7 +217,9 @@ const T = [
 
 const FIANCA = 200000;   // 1ª rodada presa
 const FIANCA_2 = 50000;  // 2ª rodada presa
-const fiancaDe = j => j.jail === 2 ? FIANCA : FIANCA_2;
+const FIANCA_VISITA = 5000;  // casa PRISÃO (visita): paga R$ 5.000 para sair, senão perde 1 rodada
+// jail: 3 = parou na casa Prisão · 2 = Camburão/carta (1ª rodada) · 1 = (2ª rodada)
+const fiancaDe = j => j.jail === 3 ? FIANCA_VISITA : (j.jail === 2 ? FIANCA : FIANCA_2);
 // empresas (cartas pretas): quem tem todas cobra o dobro
 const temTodasEmpresas = (sala, dono) => T.every((c, i) => c.t !== 'c' || sala.donos[i] === dono);
 const timersPrisao = {};   // fora do objeto da sala (não vai para o cliente)
@@ -237,6 +239,12 @@ function resolverPrisao(sala, cod, escolha) {
         const valor = fiancaDe(j);
         perder(j, valor); j.jail = 0;
         msg(cod, `💰 ${j.name} pagou fiança de R$ ${valor.toLocaleString('pt-BR')} e saiu da prisão.`);
+    } else if (j.jail === 3) {      // parou na casa Prisão: ficou, perde 1 rodada e depois joga
+        j.jail = 0;
+        msg(cod, `⏭ ${j.name} ficou uma rodada na Prisão e perde a vez.`);
+        proxVez(sala, cod);
+        io.to(cod).emit('atualizarJogo', sala);
+        return;
     } else if (j.jail === 2) {      // 1ª rodada: ficou preso, perde a vez
         j.jail = 1;
         msg(cod, `🔒 ${j.name} ficou preso e perde a vez.`);
@@ -588,7 +596,8 @@ socket.on('entrarSala', ({ codigo, nome, pid }) => {
             acaoMsg = 'Recebeu R$ 150.000 de Restituição';
             avisos.push({ tipo: 'restituicao', jogadorId: j.id, nome: j.name, valor: 150000 });
         } else if (casa.t === 'pr') {
-            acaoMsg = 'Caiu na Prisão, mas está só visitando.';
+            j.jail = 3; // perde 1 rodada ou paga R$ 5.000 para sair
+            acaoMsg = 'Caiu na Prisão: perde 1 rodada ou paga R$ 5.000 para sair.';
             avisos.push({ tipo: 'visita', jogadorId: j.id, nome: j.name });
         } else if (casa.t === 'fe') {
             j.ferias = 2;
