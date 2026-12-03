@@ -573,3 +573,23 @@ body.tema-claro #btnTema {
   color: #fff;
   border-color: #10244d;
 }
+
+/* ============================================================
+   MODAL ONLINE: usa a classe .carta, mas NÃO é a carta 3D.
+   Restaura o visual de cartão branco (o .carta 3D acima é transparente).
+   ============================================================ */
+#modalOnline .carta {
+  position: relative;
+  min-height: 0;
+  background: #fff;
+  color: #10244d;
+  border: 6px solid #1d6fc4;
+  border-radius: 14px;
+  padding: 18px;
+  text-align: center;
+  transform: none;
+  transform-style: flat;
+  transition: none;
+  animation: none;
+  box-shadow: 0 0 30px #00e5ff55;
+}
